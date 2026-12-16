@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مصمّم المعركة — على خُطى الرسالة</title>
+<style>
+:root{--bg:#1b1610;--panel:#271f16;--panel2:#31271b;--sand:#d9bf8c;--gold:#e6b655;--green:#5fae7a;--red:#d1634f;--ink:#f3e8d0;--mute:#a79677;--line:#4a3d2a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 "Segoe UI",Tahoma,Arial,sans-serif}
+header{padding:14px 18px;border-bottom:1px solid var(--line);background:linear-gradient(#2c2316,#1b1610)}
+h1{margin:0 0 8px;font-size:21px;color:var(--gold)}
+.steps{display:flex;gap:6px;flex-wrap:wrap}
+.step{padding:3px 11px;border-radius:99px;background:var(--panel2);color:var(--mute);font-size:13px;border:1px solid var(--line)}
+.step.on{background:var(--gold);color:#251a08;font-weight:700}
+.step.done{color:var(--green);border-color:var(--green)}
+.wrap{display:grid;grid-template-columns:290px 1fr 300px;gap:12px;padding:12px;max-width:1500px;margin:auto}
+@media(max-width:1100px){.wrap{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:15px;color:var(--sand)}
+.meter{margin:6px 0}.meter b{display:flex;justify-content:space-between;font-size:13px;font-weight:600}
+.bar{height:8px;background:#150f08;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--gold);transition:width .3s}
+button{font:inherit;cursor:pointer;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+button:hover:not(:disabled){border-color:var(--gold)}button:disabled{opacity:.4;cursor:not-allowed}
+button.pri{background:var(--gold);color:#251a08;font-weight:700;border-color:var(--gold)}
+.act{display:block;width:100%;text-align:right;margin-bottom:6px}.act small{display:block;color:var(--mute);font-size:12px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap;margin-bottom:8px}.tabs button.on{background:var(--gold);color:#251a08;border-color:var(--gold)}
+.story{font-size:14px;color:var(--ink)}.story em{color:var(--gold);font-style:normal}
+#grid{direction:ltr;display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:8px 0}
+.cell{aspect-ratio:1;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:20px;position:relative;background:#3a2f1f;user-select:none;transition:background .25s,transform .2s}
+.cell.enemy{background:#2a1a17;color:#7a3a30;font-size:14px}
+.cell.H{background:#5a4a2a}.cell.W{background:#2b3f48}.cell.B{background:#27493a}
+.cell.dim{filter:saturate(.2) brightness(.8)}
+.cell small{position:absolute;bottom:0;right:2px;font-size:9px;color:var(--mute)}
+.cell.hold{background:#2d5a3f!important;transform:scale(1.06)}.cell.broke{background:#7a2f25!important;animation:sh .3s 3}
+.cell.charge{background:#5a2a20!important}
+@keyframes sh{50%{transform:translateX(3px)}}
+.lane{display:flex;gap:2px;direction:ltr;font-size:11px;color:var(--mute)}
+.u-front{color:#7fb7ff}.u-archer{color:#f0d070}.u-flank{color:#8fe0a8}.u-reserve{color:#c9a0ff}.u-cav{color:#ff9d6e}
+.pal{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}.pal button.on{outline:2px solid var(--gold)}
+.log{max-height:230px;overflow:auto;font-size:13px}.log p{margin:3px 0;border-bottom:1px dashed var(--line);padding-bottom:3px}
+.res{font-size:14px}.res .ok{color:var(--green)}.res .no{color:var(--red)}
+.res li{margin:3px 0}
+.pan{position:relative;height:30px;background:#150f08;border-radius:9px;margin:8px 0}
+.dot{position:absolute;top:5px;width:20px;height:20px;border-radius:50%;background:var(--gold);box-shadow:0 0 14px var(--gold);left:50%;transition:left 1.2s linear,opacity .6s;opacity:.15}
+.cap{min-height:44px;color:var(--sand);font-style:italic;font-size:13px}
+.note{font-size:12px;color:var(--mute)}
+.prog{height:12px;background:#150f08;border-radius:9px;overflow:hidden;margin:6px 0}.prog i{display:block;height:100%;width:0;background:var(--green)}
+.zone{position:relative;height:16px;background:#150f08;border-radius:8px;margin:8px 0}.zone .g{position:absolute;left:40%;width:20%;height:100%;background:#2d5a3f}.zone .m{position:absolute;top:0;width:6px;height:100%;background:var(--gold)}
+.cell.cur{outline:3px solid var(--gold);z-index:2}.act.sel{outline:2px solid var(--gold)}
+footer{padding:10px 18px;color:var(--mute);font-size:12px;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>مصمّم المعركة — على خُطى «الرسالة»</h1>
+  <div class="steps" id="steps"></div>
+</header>
+<div class="wrap">
+  <!-- LEFT -->
+  <aside>
+    <div class="card"><h3>حال الجماعة</h3><div id="meters"></div></div>
+    <div class="card"><h3>الجويستك 🎮</h3><div class="note">اضغط أي زر لتفعيله.<br>اتجاهات/العصا: تحريك المؤشر أو القائمة · A: تنفيذ/وضع · B: مسح · X: نوع الوحدة · Y: تبديل الدور · RB: المرحلة التالية · Start: ابدأ الاشتباك · Back: الصوت</div></div>
+    <div class="card"><h3>الدور</h3>
+      <div class="tabs" id="roles"></div>
+      <div id="roleCard" class="note"></div>
+    </div>
+    <div class="card"><h3>الإعداد <span id="apTxt" class="note"></span></h3><div id="acts"></div></div>
+  </aside>
+  <!-- CENTER -->
+  <main>
+    <div class="card"><h3 id="stTitle"></h3><div class="story" id="stTxt"></div></div>
+    <div class="card">
+      <h3>أرض الميدان وصفوف الجماعة <span class="note" id="capTxt"></span></h3>
+      <div class="note">العدو يأتي من الأعلى. جماعتنا تنتشر في الصفوف السفلى. الرموز مجرّدة: لا تمثيل لأي شخص.</div>
+      <div id="grid"></div>
+      <div id="battleUI">
+        <div class="pal" id="pal"></div>
+        <label class="note"><input type="checkbox" id="adab" checked> آداب الحرب: ثبات الصف، لا مطاردة للمنسحب، حفظ الأسير والحرمات</label>
+        <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+          <button class="pri" id="runBtn">ابدأ الاشتباك</button>
+          <button id="rushBtn">جرّب خطّاً متسرّعاً</button>
+          <button id="sugBtn">اقتراح مصمّم الصفوف</button>
+          <button id="clrBtn">مسح</button>
+        </div>
+      </div>
+      <div style="margin-top:8px"><a href="world.html" target="_blank"><button class="pri">🏜️ ادخل الميدان ثلاثي الأبعاد</button></a></div>
+      <div style="margin-top:8px"><button id="nextBtn" class="pri">المرحلة التالية ◂</button> <button id="resetBtn">من البداية</button></div>
+    </div>
+    <div class="card res" id="result" style="display:none"></div>
+  </main>
+  <!-- RIGHT -->
+  <aside>
+    <div class="card"><h3>الصوت والمشهد (بلا تصوير)</h3>
+      <button id="audioBtn" class="pri">فعّل الصوت</button>
+      <div style="margin:8px 0;display:flex;gap:5px;flex-wrap:wrap">
+        <button data-cue="wind">ريح الصحراء</button>
+        <button data-cue="drum">طبل الإشارة</button>
+        <button data-cue="hooves">وقع الحوافر</button>
+        <button data-cue="duel">نداء المبارزة</button>
+        <button data-cue="foe">مواجهة الطغيان</button>
+      </div>
+      <div class="pan"><div class="dot" id="dot"></div></div>
+      <div class="cap" id="cap">اضغط تفعيل الصوت ثم جرّب. الصوت مجسَّم: انظر النقطة تتحرك يميناً ويساراً.</div>
+      <label class="note">الصوت <input type="range" id="vol" min="0" max="100" value="60"></label>
+    </div>
+    <div class="card"><h3>سجل الأحداث</h3><div class="log" id="log"></div></div>
+    <div class="card"><h3>احترام وأمانة</h3>
+      <div class="note">• لا يظهر النبي ﷺ ولا الصحابة بأي صورة؛ القيادة تُحسّ بالأثر والقرار والصوت.<br>
+      • نداء المبارزة ومواجهة الطغيان أصوات وتراكيب موسيقية مجرّدة، دون وجوه أو أجسام.<br>
+      • الفوز يأتي من الصف والإعداد والصبر وآداب الحرب لا من كثرة القتل.<br>
+      • من السير: قلّة الخيل مع المسلمين يوم بدر، لذلك فرسان الجماعة قلّة وبالإعداد فقط.</div>
+    </div>
+  </aside>
+</div>
+<footer>نموذج أولي لتصميم اللعب. القيم تقريبية لأغراض التوازن، وليست إحصاءات تاريخية.</footer>
+
+<script src="cine.js"></script>
+<script>
+const $=s=>document.querySelector(s), clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
+const STAGES=[
+ {t:'١. مكة: الصبر والثبات',ap:3,txt:'جماعة قليلة مستضعفة. لا سلاح ولا ميدان بعد؛ القوة هنا <em>الثبات والشورى</em>. اجمع الصف المعنوي قبل أي صف حربي.',cue:'wind'},
+ {t:'٢. المدينة: بناء المسجد',ap:4,txt:'يقوم المسجد مركزاً للوحدة والمشورة. كل مستوى يرفع <em>المعنويات والانضباط</em> ويزيد عدد من يمكنك دفعهم إلى الصف.',cue:'drum'},
+ {t:'٣. الإعداد: التدريب وترويض الخيل',ap:5,txt:'درّب الوقفة وتماسك الدرع والرمح والتحمّل وفهم الإشارات. وروّض الفرس بالاقتراب الهادئ؛ الخيل قليلة فكل فرس ثمين.',cue:'hooves'},
+ {t:'٤. الطريق إلى بدر: قراءة الأرض',ap:3,txt:'استطلع الميدان لتعرف <em>المرتفع والوادي والبئر</em>. بلا استطلاع لا تُستغل الأرض في تصميم الصفوف.',cue:'wind'},
+ {t:'٥. بدر: تصميم الصفوف والاشتباك',ap:0,txt:'ضع الوحدات: صفّ أمامي، رماة خلفه، أجنحة، احتياطي في العمق، وفارس على الجناح. ثم اترك الصف يختبرك.',cue:'duel'}
+];
+const ROLES={
+ cmd:{n:'قائد كتيبة',d:'تصمّم الصفوف وتقرأ الأرض وتصدر الإشارات. وحدك تعدّل الصفوف في بدر. مرّر على الخلية لقراءة أرضها.'},
+ sol:{n:'جندي',d:'اثبت في صفّك: اضغط مع الاستمرار على «ثبات» حتى يمتلئ الشريط. من يترك صفّه يكسره.'},
+ cav:{n:'فارس',d:'التقط لحظة الالتفاف: اضغط حين يكون المؤشر في المنطقة الخضراء.'},
+ bld:{n:'بنّاء / إمداد',d:'تؤمّن الزاد والماء: ثلاث جولات في كل مرحلة.'}
+};
+const ACT=[
+ {n:'مجلس شورى',d:'+8 معنويات، +3 انضباط',st:[0,1,2,3],f:()=>{S.morale+=8;S.disc+=3}},
+ {n:'تثبيت وصبر',d:'+8 انضباط، +4 معنويات',st:[0],f:()=>{S.disc+=8;S.morale+=4}},
+ {n:'جمع الماء والزاد',d:'+10 زاد',st:[0,1,2,3],f:()=>{S.supply+=10}},
+ {n:'أساس المسجد',d:'يكلّف 5 زاد: +8 معنويات',st:[1],ok:()=>S.mosque==0&&S.supply>=5,f:()=>{S.mosque=1;S.supply-=5;S.morale+=8}},
+ {n:'ساحة المسجد ومجلس المشورة',d:'5 زاد: +8 معنويات، +6 انضباط',st:[1,2],ok:()=>S.mosque==1&&S.supply>=5,f:()=>{S.mosque=2;S.supply-=5;S.morale+=8;S.disc+=6}},
+ {n:'إتمام المسجد',d:'5 زاد: +10 معنويات، +8 انضباط',st:[1,2],ok:()=>S.mosque==2&&S.supply>=5,f:()=>{S.mosque=3;S.supply-=5;S.morale+=10;S.disc+=8}},
+ {n:'تدريب الوقفة والثبات',d:'+18 ثبات',st:[2,3],f:()=>S.dr.stance+=18},
+ {n:'تدريب تماسك الدرع والرمح',d:'+18 تماسك',st:[2,3],f:()=>S.dr.coh+=18},
+ {n:'تدريب التحمّل',d:'زادان: +18 تحمّل',st:[2,3],ok:()=>S.supply>=2,f:()=>{S.dr.sta+=18;S.supply-=2}},
+ {n:'تدريب الإشارات والطاعة',d:'+18 طاعة',st:[2,3],f:()=>S.dr.obey+=18},
+ {n:'ترويض الفرس: اقتراب هادئ',d:'+18 ألفة',st:[2,3],f:()=>S.bond+=18},
+ {n:'ترويض الفرس: ركض مشترك',d:'يحتاج ألفة 30: +14',st:[2,3],ok:()=>S.bond>=30,f:()=>S.bond+=14},
+ {n:'استطلاع الميدان',d:'يكشف المرتفع والوادي والبئر',st:[3],ok:()=>!S.scouted,f:()=>{S.scouted=true}}
+];
+const TERR=['..........','..........','....WW....','HHH.WW....','HHH.......','..........','........BB'];
+const TNAME={H:'مرتفع: +1 للأمامي والرماة والأجنحة',W:'وادٍ ضيق: +1.5 للأمامي',B:'بئر الجماعة','.':'رمل مفتوح'};
+const TYPES={front:['أمامي','▰'],archer:['رماة','➶'],flank:['جناح','◢'],reserve:['احتياطي','◇'],cav:['فارس','◆'],erase:['مسح','✕']};
+const LANES=[{n:'الجناح الأيسر',c:[0,2],p:8},{n:'القلب',c:[3,6],p:13},{n:'الجناح الأيمن',c:[7,9],p:8}];
+let S,sel='front',role='cmd',timers={};
+function init(){S={stage:0,ap:STAGES[0].ap,morale:25,disc:10,supply:10,mosque:0,bond:0,scouted:false,dr:{stance:0,coh:0,sta:0,obey:0},grid:{},rb:{s:0,c:0,u:0},adab:true};
+ $('#adab').checked=true;$('#result').style.display='none';$('#log').innerHTML='';log('بدأت الرحلة.');render()}
+function log(t){const p=document.createElement('p');p.textContent=t;$('#log').prepend(p)}
+const avgDr=()=>(S.dr.stance+S.dr.coh+S.dr.sta+S.dr.obey)/4;
+const cap=()=>12+S.mosque, cavMax=()=>S.bond>=70?2:S.bond>=35?1:0;
+function norm(){['morale','disc','supply','bond'].forEach(k=>S[k]=clamp(S[k]));for(const k in S.dr)S.dr[k]=clamp(S.dr[k])}
+function render(){norm();try{localStorage.setItem('bd_grid',JSON.stringify(S.grid))}catch(e){}
+ $('#steps').innerHTML=STAGES.map((s,i)=>`<span class="step ${i==S.stage?'on':i<S.stage?'done':''}">${s.t}</span>`).join('');
+ const m=(n,v,c)=>`<div class="meter"><b><span>${n}</span><span>${Math.round(v)}</span></b><div class="bar"><i style="width:${v}%;${c?'background:'+c:''}"></i></div></div>`;
+ $('#meters').innerHTML=m('المعنويات',S.morale)+m('الانضباط',S.disc,'#7fb7ff')+m('الزاد',S.supply,'#8fe0a8')+m('التدريب (متوسط)',avgDr(),'#f0d070')+m('ألفة الفرس',S.bond,'#ff9d6e')+`<div class="note">المسجد: مستوى ${S.mosque}/3 · الاستطلاع: ${S.scouted?'تم':'لم يتم'}</div>`;
+ $('#roles').innerHTML=Object.keys(ROLES).map(k=>`<button data-r="${k}" class="${k==role?'on':''}">${ROLES[k].n}</button>`).join('');
+ renderRole();
+ const st=STAGES[S.stage];$('#stTitle').textContent=st.t;$('#stTxt').innerHTML=st.txt;
+ $('#apTxt').textContent=S.stage==4?'':`(متبقٍ ${S.ap} إجراءات)`;
+ $('#acts').innerHTML=S.stage==4?'<div class="note">انتهى الإعداد: صمّم الصفوف.</div>':ACT.map((a,i)=>a.st.includes(S.stage)?`<button class="act ${(padOn&&i==actSel)?'sel':''}" data-a="${i}" ${(S.ap<=0||(a.ok&&!a.ok()))?'disabled':''}>${a.n}<small>${a.d}</small></button>`:'').join('');
+ $('#battleUI').style.display=S.stage==4?'block':'none';
+ $('#nextBtn').style.display=S.stage==4?'none':'inline-block';
+ $('#pal').innerHTML=Object.keys(TYPES).map(k=>`<button data-t="${k}" class="${k==sel?'on':''}"><span class="u-${k}">${TYPES[k][1]}</span> ${TYPES[k][0]}</button>`).join('');
+ const n=Object.keys(S.grid).length;$('#capTxt').textContent=S.stage==4?`(الوحدات ${n}/${cap()} · الفرسان ≤ ${cavMax()})`:'';
+ drawGrid()}
+function drawGrid(cls){let h='';
+ for(let r=0;r<7;r++)for(let c=0;c<10;c++){const t=TERR[r][c],u=S.grid[r+','+c];
+  const show=S.scouted&&t!='.';
+  h+=`<div class="cell ${r<3?'enemy':''} ${(padOn&&S.stage==4&&cur.r==r&&cur.c==c)?'cur':''} ${t}${(!S.scouted&&t!='.')?'dim':''}" data-r="${r}" data-c="${c}" title="${r<3?'جهة العدو':(show?TNAME[t]:'أرض غير مستطلعة')}">${u?`<span class="u-${u}">${TYPES[u][1]}</span>`:(r<3&&r==0?'▼':'')}${show?`<small>${t=='.'?'':t=='H'?'مرتفع':t=='W'?'وادٍ':'بئر'}</small>`:''}</div>`}
+ $('#grid').innerHTML=h}
+function renderRole(){const R=ROLES[role];let h=`<p>${R.d}</p>`;
+ if(role=='sol')h+=`<button id="holdBtn" class="pri" ${S.stage<2?'':''}>ثبات (اضغط مطوّلاً)</button><div class="prog"><i id="hp"></i></div><div class="note" id="hs">نجاحات الثبات: ${S.rb.s}/3</div>`;
+ if(role=='cav')h+=`<div class="zone"><div class="g"></div><div class="m" id="mk"></div></div><button id="cavBtn" class="pri">الآن</button><div class="note">نجاحات الالتفاف: ${S.rb.c}/3 · بدون فرس مروَّض ينقص الأثر.</div>`;
+ if(role=='bld')h+=`<button id="bldBtn" class="pri" ${S.rb.u>=3?'disabled':''}>اجمع الزاد (+6)</button><div class="note">الجولات هذه المرحلة: ${S.rb.u}/3</div>`;
+ if(role=='cmd')h+=`<button id="sigBtn">أصدر إشارة</button>`;
+ $('#roleCard').innerHTML=h;
+ if(role=='cav')startCav();else stopCav()}
+let cavRAF=0,cavT=0;
+function startCav(){stopCav();const mk=$('#mk');if(!mk)return;const t0=performance.now();(function f(n){cavT=((n-t0)%1800)/1800;const p=cavT<.5?cavT*2:(1-cavT)*2;if($('#mk'))$('#mk').style.left=(p*96)+'%';cavRAF=requestAnimationFrame(f)})(t0)}
+function stopCav(){cancelAnimationFrame(cavRAF)}
+document.addEventListener('click',e=>{const b=e.target.closest('button,.cell');if(!b)return;
+ if(b.dataset.a!==undefined){const a=ACT[+b.dataset.a];if(S.ap>0&&(!a.ok||a.ok())){a.f();S.ap--;log(a.n+' — '+a.d);render()}}
+ else if(b.dataset.r!==undefined&&b.tagName=='BUTTON'){role=b.dataset.r;render()}
+ else if(b.dataset.t){sel=b.dataset.t;render()}
+ else if(b.classList.contains('cell')){place(+b.dataset.r,+b.dataset.c)}
+ else if(b.id=='sigBtn'){cue('drum');log('أُصدرت إشارة: ثبات الصف.')}
+ else if(b.id=='bldBtn'){if(S.rb.u<3){S.rb.u++;S.supply+=6;log('جُمع الزاد: +6');render()}}
+ else if(b.id=='cavBtn'){const p=cavT<.5?cavT*2:(1-cavT)*2;if(p>.4&&p<.6&&S.rb.c<3){S.rb.c++;S.bond+=3;log('التفاف موفّق في لحظته');cue('hooves')}else log('أخطأت اللحظة: الفرس لم يتجاوب.');render()}
+ else if(b.dataset.cue){cue(b.dataset.cue)}
+});
+function place(r,c){if(S.stage!=4)return;if(role!='cmd'){log('تعديل الصفوف للقائد فقط.');return}
+ if(r<3){log('هذه جهة العدو.');return}const k=r+','+c;
+ if(sel=='erase'){delete S.grid[k];render();return}
+ if(!S.grid[k]&&Object.keys(S.grid).length>=cap()){log('بلغت حدّ الوحدات. ابنِ المسجد لتزيد.');return}
+ if(sel=='cav'&&S.grid[k]!='cav'&&Object.values(S.grid).filter(x=>x=='cav').length>=cavMax()){log('لا فرسان إضافيين: روّض الفرس أكثر (قلّة الخيل).');return}
+ S.grid[k]=sel;render()}
+// hold button (soldier)
+document.addEventListener('pointerdown',e=>{if(e.target.id!='holdBtn')return;const t0=performance.now();cue('drum');
+ timers.h=setInterval(()=>{const p=Math.min(1,(performance.now()-t0)/4000);$('#hp').style.width=p*100+'%';
+  if(p>=1){clearInterval(timers.h);if(S.rb.s<3){S.rb.s++;S.disc+=3}log('ثبتَّ في الصف حتى انقضت الموجة. +3 انضباط');render()}},50)});
+document.addEventListener('pointerup',()=>{if(timers.h){clearInterval(timers.h);timers.h=0;const hp=$('#hp');if(hp&&parseFloat(hp.style.width)<100){hp.style.width='0';log('تركتَ الصف مبكراً: الثغرة تظهر في الخط.')}}});
+$('#nextBtn').onclick=()=>{if(S.stage<4){S.stage++;S.ap=STAGES[S.stage].ap;S.rb.u=0;log('انتقلنا إلى: '+STAGES[S.stage].t);if(S.stage==1&&window.playCine)window.playCine('video/village.mp4','المدينة: قرية الطين والحجر عند الغروب');if(S.stage==4&&window.playCine)window.playCine(['video/badr.mp4','video/badr_b.mp4'],'بدر: وادي الآبار عند الفجر');cue(STAGES[S.stage].cue,true);render()}};
+$('#resetBtn').onclick=init;
+$('#adab').onchange=e=>{S.adab=e.target.checked};
+$('#clrBtn').onclick=()=>{S.grid={};render()};
+function cells(list){const g={};const lim=cap();let n=0,cv=0;for(const [r,c,t] of list){if(n>=lim)break;if(t=='cav'){if(cv>=cavMax())continue;cv++}g[r+','+c]=t;n++}S.grid=g;render()}
+$('#sugBtn').onclick=()=>{cells([[3,4,'front'],[3,5,'front'],[3,1,'front'],[3,2,'front'],[3,8,'front'],[3,3,'front'],[3,6,'front'],[4,4,'archer'],[4,1,'archer'],[4,8,'archer'],[3,0,'flank'],[3,9,'flank'],[6,4,'reserve'],[6,5,'reserve'],[4,9,'cav']]);log('اقتراح: أمامي في الوادي وعلى المرتفع، رماة خلفه، أجنحة، احتياطي في العمق.')};
+$('#rushBtn').onclick=()=>{const l=[];for(let r=3;r<=4;r++)for(let c=5;c<=9;c++)l.push([r,c,'front']);cells(l);log('خط متسرّع: كل الرجال في جهة واحدة بلا رماة ولا احتياطي.');};
+$('#runBtn').onclick=()=>{if(S.stage!=4)return;if(!Object.keys(S.grid).length){log('الصف فارغ.');return}run()};
+function simulate(){
+ const mult0=0.55+avgDr()/100*.25+S.morale/100*.2+S.disc/100*.2+(S.rb.s+S.rb.c)*.01;
+ const mult=clamp(mult0*(S.adab?1.05:.9),.5,1.2);
+ const L=LANES.map(l=>({n:l.n,c:l.c,p:l.p,str:0,fr:0,unsup:0,reasons:[]}));
+ const laneOf=c=>c<=2?0:c<=6?1:2;
+ const fronts=[];for(const k in S.grid)if(S.grid[k]=='front')fronts.push(k.split(',').map(Number));
+ let res=0;const resCnt=[];
+ for(const k in S.grid){const [r,c]=k.split(',').map(Number),t=S.grid[k],ln=L[laneOf(c)],T=TERR[r][c],sc=S.scouted;
+  const hb=(sc&&T=='H')?1:0,wb=(sc&&T=='W')?1.5:0;
+  if(t=='front'){ln.str+=3+hb+wb;ln.fr++}
+  else if(t=='flank')ln.str+=(laneOf(c)==1?.8:2.2)+hb;
+  else if(t=='archer'){const sup=fronts.some(([fr,fc])=>fr<r&&Math.abs(fc-c)<=1);if(sup)ln.str+=2+hb;else{ln.str+=.7;ln.unsup++}}
+  else if(t=='cav'){ln.str+=(laneOf(c)==1?1.2:2.5)*(.6+S.bond/250)+hb}
+  else if(t=='reserve'){res++;resCnt.push(r>=5?2.2:1.4)}}
+ const eff=l=>l.str*mult;
+ for(const v of resCnt){let w=L[0],wr=1e9;for(const l of L){const q=eff(l)/l.p;if(q<wr){wr=q;w=l}}w.str+=v/mult}
+ L.forEach(l=>{l.eff=eff(l);l.holds=l.eff>=l.p});
+ // spill
+ L.forEach((l,i)=>{if(!l.holds){const d=l.p-l.eff;[i-1,i+1].forEach(j=>{if(L[j]){L[j].p+=d*.3/(i==1?2:1);L[j].spill=true}})}});
+ L.forEach(l=>{l.holds=l.eff>=l.p;
+  if(!l.fr)l.reasons.push('لا صف أمامي يمتص الاندفاع');
+  if(l.unsup)l.reasons.push('رماة بلا حماية ('+l.unsup+')');
+  if(!l.holds&&l.fr&&!l.unsup)l.reasons.push('قوة غير كافية: زد الوحدات أو الإعداد');
+  if(l.spill)l.reasons.push('ضغط منهار من الجناح المجاور');});
+ if(!res)L.forEach(l=>{if(!l.holds)l.reasons.push('لا احتياطي في العمق')});
+ return {L,mult,res}}
+function run(){const R=simulate(),box=$('#result');box.style.display='block';
+ $('#grid').querySelectorAll('.cell').forEach(c=>{c.classList.remove('hold','broke','charge')});
+ cue('hooves');cue('foe');
+ R.L.forEach((l,i)=>setTimeout(()=>{
+  $('#grid').querySelectorAll('.cell').forEach(c=>{const col=+c.dataset.c,r=+c.dataset.r;if(col>=l.c[0]&&col<=l.c[1]){
+   if(r<3)c.classList.add('charge');else if(S.grid[r+','+col])c.classList.add(l.holds?'hold':'broke')}});
+  log(l.n+(l.holds?': ثبت الصفوف.':': انكسر.'))},600+i*900));
+ const held=R.L.filter(l=>l.holds).length,center=R.L[1].holds,win=held>=2&&center;
+ let verdict=held==3?'ثبتت الصفوف كلها: نصر منظّم بالإعداد والصبر.':win?'ثبت القلب وبعض الأجنحة: نجاة بثمن، وتعلّمنا من الثغرة.':center?'القلب ثبت لكنّ الأجنحة التفّت: تراجع منظّم.':'انكسر القلب: الخط لم يُصمَّم ليتحمّل.';
+ setTimeout(()=>{box.innerHTML=`<h3>${win?'<span class="ok">نتيجة الاشتباك</span>':'<span class="no">نتيجة الاشتباك</span>'}</h3><p>${verdict}</p>
+ <div class="note">معامل الإعداد: ${R.mult.toFixed(2)} · ${S.adab?'التزمنا آداب الحرب (+5%)':'تفرّق الصف في المطاردة (−10%)'}</div>
+ <ul>${R.L.map(l=>`<li><b>${l.n}:</b> ${l.eff.toFixed(1)} مقابل ${l.p.toFixed(1)} — <span class="${l.holds?'ok':'no'}">${l.holds?'ثبت':'انكسر'}</span>${l.reasons.length?' ('+l.reasons.join('، ')+')':''}</li>`).join('')}</ul>
+ <p class="note">لتحسين الخط: قوّ القلب بصفّ أمامي متتابع، ضع الرماة خلف الأمامي، احفظ احتياطياً في الصف الأخير، ولا تنسَ الاستطلاع.</p>${win?`<p><button class="pri" onclick="finale()">🎬 المشهد الختامي: دخول مكة</button></p>`:''}`;box.scrollIntoView({behavior:'smooth',block:'nearest'});cue(win?'drum':'wind')},3500)}
+async function finale(){const list=[];for(const f of ['final1','final2','final3']){try{const r=await fetch('video/'+f+'.mp4',{method:'HEAD'});if(r.ok)list.push('video/'+f+'.mp4')}catch(e){}}if(list.length)playCine(list,'ودخلوا مكة بالعفو والمرحمة');else location.href='world.html?fath=1'}
+// ---------- Audio ----------
+let AC,master,nbuf,wind,vol=.6,audioOn=false;
+function ctx(){if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();master=AC.createGain();master.gain.value=vol;master.connect(AC.destination);nbuf=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate);const d=nbuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}if(AC.state=='suspended')AC.resume();return AC}
+function pn(p){const n=AC.createStereoPanner?AC.createStereoPanner():null;if(n){n.pan.value=p;n.connect(master);return n}return master}
+function tone(f,d,type,g,p,t0=0,f2){const a=ctx(),o=a.createOscillator(),e=a.createGain(),t=a.currentTime+t0;o.type=type;o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+d);e.gain.setValueAtTime(0,t);e.gain.linearRampToValueAtTime(g,t+.03);e.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(e);e.connect(pn(p));o.start(t);o.stop(t+d+.05)}
+function nz(d,f,q,g,p,t0=0,type='bandpass'){const a=ctx(),s=a.createBufferSource(),fl=a.createBiquadFilter(),e=a.createGain(),t=a.currentTime+t0;s.buffer=nbuf;fl.type=type;fl.frequency.value=f;fl.Q.value=q;e.gain.setValueAtTime(g,t);e.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(fl);fl.connect(e);e.connect(pn(p));s.start(t);s.stop(t+d+.05)}
+function dot(from,to,ms){const d=$('#dot');d.style.transition='none';d.style.left=(50+from*45)+'%';d.style.opacity=1;setTimeout(()=>{d.style.transition=`left ${ms}ms linear,opacity .8s`;d.style.left=(50+to*45)+'%'},30);setTimeout(()=>d.style.opacity=.15,ms+400)}
+const setCap=t=>$('#cap').textContent=t;
+function cue(name,quiet){if(!audioOn){if(!quiet)setCap('فعّل الصوت أولاً.');return}ctx();
+ if(name=='wind'){if(wind){wind.stop();wind=null;setCap('أُوقفت الريح.');return}
+  const s=AC.createBufferSource(),f=AC.createBiquadFilter(),g=AC.createGain();s.buffer=nbuf;s.loop=true;f.type='bandpass';f.frequency.value=380;f.Q.value=.8;g.gain.value=0;s.connect(f);f.connect(g);g.connect(master);s.start();let tm=0;const pulse=()=>{const t0=AC.currentTime;g.gain.cancelScheduledValues(t0);g.gain.setValueAtTime(g.gain.value,t0);g.gain.linearRampToValueAtTime(.12,t0+2);g.gain.linearRampToValueAtTime(.12,t0+6);g.gain.linearRampToValueAtTime(0,t0+9);tm=setTimeout(pulse,(9+18+Math.random()*20)*1000)};pulse();wind={stop(){clearTimeout(tm);s.stop()}};setCap('ريح الصحراء: فضاء مفتوح وقلّة وصحراء.');dot(-1,1,6000)}
+ else if(name=='drum'){for(let i=0;i<4;i++){tone(90,.5,'sine',.7,(i%2?.4:-.4),i*.45,40);nz(.15,200,.5,.25,0,i*.45,'lowpass')}setCap('طبل الإشارة: ثبّتوا الصفوف.');dot(-.4,.4,1800)}
+ else if(name=='hooves'){for(let i=0;i<14;i++){nz(.06,i%2?900:1200,3,.3,-.9+i*.13,i*.12)}setCap('وقع حوافر يعبر من اليسار إلى اليمين.');dot(-.9,.9,1700)}
+ else if(name=='duel'){for(let i=0;i<3;i++)tone(70,.4,'sine',.5,.7,i*.6,40);tone(110,2.3,'sawtooth',.14,.8,1.6,165);setTimeout(()=>{[1800,2650,3400].forEach(f=>tone(f,.9,'sine',.12,0));nz(.3,3000,5,.3,0)},3000);setTimeout(()=>{setCap('صمت: ثم يُسمع صدى النداء من أقصى اليمين بلا تصوير لأحد.')},200);setCap('نداء المبارزة: خطوات، بوق يعلو من اليمين، ثم صدى سيوف. صوت فقط.');dot(.9,0,3200)}
+ else if(name=='foe'){tone(82,3,'sawtooth',.1,-.7,0);tone(87,3,'sawtooth',.1,-.7,0);const a=ctx(),s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain(),t=a.currentTime;s.buffer=nbuf;f.type='bandpass';f.frequency.value=520;f.Q.value=2;g.gain.setValueAtTime(.0,t);g.gain.linearRampToValueAtTime(.25,t+.8);g.gain.linearRampToValueAtTime(0,t+3);s.connect(f);f.connect(g);g.connect(pn(-.6));s.start(t);s.stop(t+3.1);setCap('مواجهة الطغيان: دَرون ثقيل متنافر وهمهمة جمهور من اليسار. بلا مشهد.');dot(-.8,-.4,3000)}}
+$('#audioBtn').onclick=()=>{audioOn=!audioOn;if(audioOn){ctx();$('#audioBtn').textContent='أوقف الصوت';setCap('الصوت يعمل.')}else{if(wind){wind.stop();wind=null}$('#audioBtn').textContent='فعّل الصوت'}};
+$('#vol').oninput=e=>{vol=e.target.value/100;if(master)master.gain.value=vol};
+// ---------- Gamepad ----------
+let padOn=false,cur={r:3,c:4},actSel=-1,prev={},rep=0;
+const vis=()=>ACT.map((a,i)=>i).filter(i=>ACT[i].st.includes(S.stage));
+function pmove(dx,dy){if(S.stage==4){cur.c=clamp(cur.c+dx,0,9);cur.r=clamp(cur.r+dy,3,6)}
+ else if(dy){const l=vis(),k=l.indexOf(actSel);actSel=l[clamp((k<0?0:k+dy),0,l.length-1)]}render()}
+function padLoop(){const gp=[...(navigator.getGamepads?navigator.getGamepads():[])].find(g=>g);
+ if(gp){if(!padOn){padOn=true;actSel=vis()[0];log('تم اكتشاف ذراع التحكم.');render()}
+  const b=i=>gp.buttons[i]&&gp.buttons[i].pressed,edge=i=>b(i)&&!prev[i];
+  let dx=b(14)?-1:b(15)?1:0,dy=b(12)?-1:b(13)?1:0;const ax=gp.axes[0]||0,ay=gp.axes[1]||0;
+  if(Math.abs(ax)>.6)dx=Math.sign(ax);if(Math.abs(ay)>.6)dy=Math.sign(ay);
+  const now=performance.now();if(dx||dy){if(now>rep){rep=now+170;pmove(dx,dy)}}else rep=0;
+  if(edge(0)){if(S.stage==4)place(cur.r,cur.c);else{const e=document.querySelector('.act.sel');if(e&&!e.disabled)e.click()}}
+  if(edge(1)&&S.stage==4){delete S.grid[cur.r+','+cur.c];render()}
+  if(edge(2)){const k=Object.keys(TYPES);sel=k[(k.indexOf(sel)+1)%k.length];render()}
+  if(edge(3)){const k=Object.keys(ROLES);role=k[(k.indexOf(role)+1)%k.length];render()}
+  if(edge(5)&&S.stage<4)$('#nextBtn').click();
+  if(edge(9)&&S.stage==4)$('#runBtn').click();
+  if(edge(8))$('#audioBtn').click();
+  gp.buttons.forEach((x,i)=>prev[i]=x.pressed)}
+ requestAnimationFrame(padLoop)}
+requestAnimationFrame(padLoop);
+init();
+</script>
+<script src="campaign.js"></script>
+</body>
+</html>
