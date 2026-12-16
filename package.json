@@ -1,0 +1,21 @@
+{
+  "name": "risala-battle-design",
+  "version": "0.1.0",
+  "description": "Arabic tactical battle-design game set at the dawn of Islam: a 14-chapter campaign, a 3D open field and a formation designer. Built for Android WebView.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild web/src/world.src.js --bundle --minify --outfile=web/world.js",
+    "serve": "python -m http.server 8910 --directory web",
+    "fetch-assets": "node tools/fetch-assets.mjs"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/core": "^4.5.1",
+    "@gltf-transform/functions": "^4.5.1",
+    "esbuild": "^0.28.2"
+  }
+}
