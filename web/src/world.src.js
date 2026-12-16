@@ -458,12 +458,17 @@ const crowd = new THREE.InstancedMesh(mergeGeometries(crowdGeos), new THREE.Mesh
 const crowdData = [], PAL = [0xf3efe4, 0xf3efe4, 0xf3efe4, 0xe3d6b8, 0xb89a6a, 0x8a8a84, 0x5a3f2a, 0x7a2a22];
 for (let i = 0; i < CROWD_N; i++) { const circ = i < CROWD_N * .62; crowdData.push({ circ, r: 17 + rnd() * 12, a: rnd() * 6.283, sp: .05 + rnd() * .06, bx: KX + (rnd() - .5) * 70, bz: KZ + 14 + rnd() * 34, dx: rnd() - .5, dz: rnd() - .5, ph: rnd() * 6.28 }); crowd.setColorAt(i, new THREE.Color(PAL[Math.floor(rnd() * PAL.length)])); }
 const _cm = new THREE.Matrix4(), _cq = new THREE.Quaternion(), _ce = new THREE.Euler(), _cp = new THREE.Vector3(), _cs = new THREE.Vector3(1, 1, 1);
+function crowdPose(c, x, z, hd, t, dt, inst, i) {
+  let rx = 0, lift = Math.abs(Math.sin(t * 3 + c.ph)) * .04;
+  if (c.hurt > 0) { c.hurt -= dt; x = c.fx; z = c.fz; rx = -1.45 * Math.max(0, Math.min(1, (3.4 - c.hurt) * 5, c.hurt * 2)); lift = .12 * (rx / -1.45); if (c.hurt <= 0) c.hp = 100; } else { c.x = x; c.z = z; }
+  _ce.set(rx, hd, 0, "YXZ"); _cq.setFromEuler(_ce); _cp.set(x, getH(x, z) + lift, z); _cm.compose(_cp, _cq, _cs); inst.setMatrixAt(i, _cm);
+}
 function townTick(dt, t) {
   if (Math.hypot(P.x - KX, P.z - KZ) > 170) { crowd.visible = false; return; } crowd.visible = true;
   for (let i = 0; i < CROWD_N; i++) { const c = crowdData[i]; let x, z, hd;
     if (c.circ) { const an = c.a + t * c.sp; x = KX + Math.cos(an) * c.r; z = KZ + Math.sin(an) * c.r * .9; hd = Math.atan2(-Math.sin(an), Math.cos(an) * .9) + Math.PI / 2; }
     else { const k = Math.sin(t * .15 + c.ph); x = c.bx + c.dx * 14 * k; z = c.bz + c.dz * 14 * k; hd = Math.atan2(c.dx * Math.cos(t * .15 + c.ph), c.dz * Math.cos(t * .15 + c.ph)); }
-    _ce.set(0, hd, 0); _cq.setFromEuler(_ce); _cp.set(x, getH(x, z) + Math.abs(Math.sin(t * 3 + c.ph)) * .04, z); _cm.compose(_cp, _cq, _cs); crowd.setMatrixAt(i, _cm); }
+    crowdPose(c, x, z, hd, t, dt, crowd, i); }
   crowd.instanceMatrix.needsUpdate = true;
 }
 window.__townTick = townTick;
@@ -491,7 +496,7 @@ for (let i = 0; i < C2N; i++) { let bx = MX + (rnd() - .5) * 100, bz = MZ + (rnd
 window.__townTick2 = (dt, t) => {
   if (Math.hypot(P.x - MX, P.z - MZ) > 170) { crowd2.visible = false; return; } crowd2.visible = true;
   for (let i = 0; i < C2N; i++) { const c = crowd2Data[i], k = Math.sin(t * .14 + c.ph), x = c.bx + c.dx * 16 * k, z = c.bz + c.dz * 16 * k, hd = Math.atan2(c.dx * Math.cos(t * .14 + c.ph), c.dz * Math.cos(t * .14 + c.ph));
-    _ce.set(0, hd, 0); _cq.setFromEuler(_ce); _cp.set(x, getH(x, z) + Math.abs(Math.sin(t * 3 + c.ph)) * .04, z); _cm.compose(_cp, _cq, _cs); crowd2.setMatrixAt(i, _cm); }
+    crowdPose(c, x, z, hd, t, dt, crowd2, i); }
   crowd2.instanceMatrix.needsUpdate = true;
 };
 const army = new THREE.Group(); scene.add(army); army.visible = false;
@@ -554,7 +559,7 @@ function mkTargets() {
     else if (t.w === "collect") { const have = mprog[t.id] || 0; for (let i = have; i < t.n; i++) { const pos = t.type === "water" ? WATER_POS[i % WATER_POS.length] : [POI.oasis.x + LOG_POS[i % LOG_POS.length][0], POI.oasis.z + LOG_POS[i % LOG_POS.length][1]]; addTarget(pos[0], pos[1], t.type, t, 3.2, i); } }
   }
 }
-const objEl = document.createElement("div"); objEl.id = "obj"; objEl.style.cssText = "position:fixed;top:44px;right:12px;z-index:11;max-width:320px;background:#000a;color:#f3e8d0;border-radius:10px;padding:8px 12px;font:15px/1.7 \"Segoe UI\",Tahoma,sans-serif;pointer-events:none"; document.body.appendChild(objEl);
+const objEl = document.createElement("div"); objEl.id = "obj"; objEl.style.cssText = "position:fixed;top:80px;right:12px;z-index:11;max-width:320px;background:#000a;color:#f3e8d0;border-radius:10px;padding:8px 12px;font:15px/1.7 \"Segoe UI\",Tahoma,sans-serif;pointer-events:none"; document.body.appendChild(objEl);
 const toast = document.createElement("div"); toast.style.cssText = "position:fixed;top:18%;left:50%;transform:translateX(-50%);z-index:13;background:#000b;color:#ffd98a;padding:8px 18px;border-radius:99px;font:600 17px \"Segoe UI\",Tahoma;opacity:0;transition:opacity .4s;pointer-events:none"; document.body.appendChild(toast);
 let toastT = 0; function say(m) { toast.textContent = m; toast.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => toast.style.opacity = 0, 2600); }
 function updateObj() {
@@ -630,7 +635,7 @@ function person(robe, turban, prop) {
   for (const k in parts) { const mesh = new THREE.Mesh(mergeGeometries(parts[k].list), parts[k].mat); mesh.castShadow = true; g.add(mesh); if (k === "robe") g.userData.body = mesh; }
   return g;
 }
-const VOL_POS = [[-60, 90], [-95, 95], [-100, 60], [-50, 55], [-85, 45], [-110, 80], [-70, 105], [-45, 80]];
+const VOL_POS = [[-60, 90], [-95, 95], [-100, 60], [-50, 55], [-85, 45], [-110, 80], [-70, 105], [-45, 80], [-120, 100], [-75, 70]];
 const ROAD_POS = [[-40, 78], [-5, 95], [30, 100], [55, 85], [40, 60], [-20, 70]];
 const ENEMY_POS = [[10, -118], [30, -112], [45, -125], [20, -135], [38, -142], [5, -130], [50, -110], [25, -105]];
 const SLOT_POS = [[-75, 40, 0], [-50, 52, .6], [-100, 52, -.6], [-42, 75, Math.PI / 2], [-108, 75, Math.PI / 2], [-75, 112, 0]];
@@ -666,12 +671,22 @@ function interact() {
   else if (nearest.type === "vol") openDlg(nearest.v);
   else if (nearest.type === "slot") { const s = nearest.s; s.built = true; s.m.visible = true; s.m.scale.y = .05; s.beam.visible = false; addProg(s.task.id); say("✓ بُني مقطع من السور"); }
 }
+const JOBS = ["تاجر في الأربعين", "راعي غنم", "حدّاد", "نسّاج", "سقّاء", "بنّاء", "حادي إبل", "صانع جِلد", "فلّاح", "صاحب دكّان"];
+{ const st = document.createElement("style"); st.textContent = ".ig{width:min(96vw,980px);color:#f3e8d0;font-family:'Segoe UI',Tahoma,sans-serif}.ig .top{font:700 18px sans-serif;letter-spacing:1px;color:#ffd24a;margin-bottom:8px}.ig .row{display:flex;gap:14px;align-items:stretch;justify-content:center}.ig .pp{flex:0 0 auto;width:min(27vw,250px);background:#120d08;border:2px solid #5a4a32;border-radius:6px;overflow:hidden;position:relative}.ig .pp canvas{width:100%;display:block}.ig .pp span{position:absolute;left:0;right:0;bottom:0;background:#000b;padding:4px;font:600 14px sans-serif}.ig .pp.ok{border-color:#5fae7a;box-shadow:0 0 18px #5fae7a}.ig .pp.no{border-color:#d1634f}.ig .mid{flex:1;background:#1d160eee;border:1px solid #4a3d2a;border-radius:10px;padding:12px;text-align:center;display:flex;flex-direction:column;justify-content:center}.ig .q{font-size:18px;margin-bottom:8px}.ig .mid button{display:block;width:100%;margin:5px 0;padding:10px;font:inherit;font-size:15px;background:#31271b;color:#f3e8d0;border:1px solid #4a3d2a;border-radius:8px;cursor:pointer}.ig .bar{height:16px;background:#000;border:1px solid #6a5a3a;margin-top:10px;display:flex;gap:2px;padding:2px}.ig .bar i{flex:1;background:#2a2316}.ig .bar i.on{background:#e6b655}.ig .st{font:600 14px monospace;color:#9ee6b0;margin-top:6px;min-height:20px}.ig .res{font:700 20px sans-serif;margin-top:6px}@media (max-height:420px){.ig .q{font-size:14px}.ig .mid button{padding:6px;font-size:13px}.ig .pp{width:min(24vw,170px)}}"; document.head.appendChild(st); }
 function openDlg(v) {
   const Q = QS[(qIdx++) % QS.length], opts = [{ t: Q.ok, ok: true }, ...Q.bad.map(t => ({ t, ok: false }))].sort(() => Math.random() - .5);
-  dlgOpen = true; dlg.style.display = "flex";
-  dlg.innerHTML = "<div style=\"max-width:560px;background:#271f16;border:1px solid #4a3d2a;border-radius:14px;padding:20px\"><div style=\"font-size:19px;margin-bottom:14px\">" + Q.q + "</div>" + opts.map((o, i) => "<button data-i=\"" + i + "\" style=\"display:block;width:100%;margin:8px 0;padding:12px;font:inherit;font-size:16px;background:#31271b;color:#f3e8d0;border:1px solid #4a3d2a;border-radius:10px;cursor:pointer\">" + o.t + "</button>").join("") + "<button data-i=\"x\" style=\"margin-top:6px;padding:6px 14px;font:inherit;background:none;color:#a79677;border:0;cursor:pointer\">أنصرف</button></div>";
-  dlg.onclick = e => { const b = e.target.closest("button"); if (!b) return; const i = b.dataset.i; dlg.style.display = "none"; dlgOpen = false; if (i === "x") return;
-    if (opts[+i].ok) { const g = v.g; ents.vols = ents.vols.filter(x => x !== v); ents.followers.push(g); addProg(v.task.id); say("✓ انضمّ متطوّع إلى الجيش"); } else say("لم يقتنع. جرّب كلاماً آخر"); };
+  const fv = (v.g.userData && v.g.userData.face) || FACE_V[(qIdx * 3) % FACE_V.length], job = JOBS[(fv.id * 7) % JOBS.length], have = mprog[v.task.id] || 0;
+  dlgOpen = true; dlg.style.display = "flex"; dlg.style.background = "#000d";
+  dlg.innerHTML = "<div class=\"ig\"><div class=\"top\">▌ إقناع " + (have + 1) + " من " + v.task.n + "</div><div class=\"row\"><div class=\"pp\" id=\"ppA\"><span>أنت</span></div><div class=\"mid\"><div class=\"q\">" + Q.q + "</div><div id=\"opts\">" + opts.map((o, i) => "<button data-i=\"" + i + "\">" + o.t + "</button>").join("") + "<button data-i=\"x\" style=\"background:none;border:0;color:#a79677;font-size:13px\">أنصرف</button></div><div class=\"bar\" id=\"igbar\" style=\"display:none\">" + "<i></i>".repeat(24) + "</div><div class=\"st\" id=\"igst\"></div><div class=\"res\" id=\"igres\"></div></div><div class=\"pp\" id=\"ppB\"><span>" + job + "</span></div></div></div>";
+  dlg.querySelector("#ppA").prepend(mkPortrait(PLAYER_FACE)); dlg.querySelector("#ppB").prepend(mkPortrait(fv));
+  const close = () => { dlg.style.display = "none"; dlgOpen = false; dlg.innerHTML = ""; };
+  dlg.onclick = e => { const b = e.target.closest("button"); if (!b || !b.dataset.i) return; const i = b.dataset.i; if (i === "x") { close(); return; }
+    const pick = opts[+i]; dlg.querySelector("#opts").style.display = "none"; const bar = dlg.querySelector("#igbar"), cells = bar.children, st = dlg.querySelector("#igst"), res = dlg.querySelector("#igres"); bar.style.display = "flex";
+    const lines = ["يستمع إليك...", "يتأمّل كلامك...", "يسأل عن أهله وبيته...", "يقرّر..."]; let n = 0;
+    const iv = setInterval(() => { if (dlg.style.display === "none") { clearInterval(iv); return; } n++; for (let k = 0; k < n && k < cells.length; k++) cells[k].classList.add("on"); st.textContent = "▸ " + lines[Math.min(3, Math.floor(n / 6))];
+      if (n >= 24) { clearInterval(iv); const g = v.g;
+        if (pick.ok) { dlg.querySelector("#ppB").classList.add("ok"); res.style.color = "#5fae7a"; res.textContent = "✔ اقتنع وسيرافقك إلى المعسكر"; setTimeout(() => { close(); ents.vols = ents.vols.filter(x => x !== v); ents.followers.push(g); addProg(v.task.id); say("✓ انضمّ شخص إلى الجيش (" + Math.min(v.task.n, (mprog[v.task.id] || 0)) + "/" + v.task.n + ")"); }, 1500); }
+        else { dlg.querySelector("#ppB").classList.add("no"); res.style.color = "#d1634f"; res.textContent = "✖ لم يقتنع — جرّب كلاماً آخر"; setTimeout(close, 1500); } } }, 100); };
 }
 let power = 50; try { power = +localStorage.getItem("bd_power") || 50; } catch (e) { }
 const pwrEl = document.createElement("div"); pwrEl.style.cssText = "position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:200px;z-index:11;pointer-events:none;font:600 12px sans-serif;color:#f3e8d0;text-align:center;text-shadow:0 1px 3px #000"; pwrEl.innerHTML = "القوة<div style=\"height:8px;background:#0008;border-radius:9px;overflow:hidden;margin-top:2px\"><i id=\"pwrFill\" style=\"display:block;height:100%;width:50%;background:#e6b655;transition:width .3s\"></i></div>"; document.body.appendChild(pwrEl);
@@ -715,7 +730,7 @@ $("#mm").onclick = () => $("#mm").classList.toggle("big");
 // قائمة: انتقال للمرحلة التالية + خروج
 const menu = document.createElement("div"); menu.id = "menuBtns";
 const mkB = (id, txt) => { const b = document.createElement("button"); b.id = id; b.textContent = txt; menu.appendChild(b); return b; };
-const bNext = mkB("nextStage", "⏭ المرحلة التالية"), bC = mkB("chapBtn", "☰ الفصول"), bQ = mkB("qualBtn", "⚙ " + { low: "جودة: منخفضة", mid: "جودة: متوسطة", high: "جودة: عالية" }[QUAL]), bExit = mkB("exitWorld", "✕ خروج");
+const bPrev = mkB("prevStage", "⏮ السابقة"), bNext = mkB("nextStage", "⏭ المرحلة التالية"), bC = mkB("chapBtn", "☰ الفصول"), bQ = mkB("qualBtn", "⚙ " + { low: "جودة: منخفضة", mid: "جودة: متوسطة", high: "جودة: عالية" }[QUAL]), bExit = mkB("exitWorld", "✕ خروج");
 bC.onclick = e => { e.stopPropagation(); let list = []; try { list = JSON.parse(localStorage.getItem("bd_chapters") || "[]"); } catch (x) { } if (!list.length) { say("افتح الصفحة الرئيسية أولاً"); return; }
   const cur = mission ? mission.ch : -1; dlgOpen = true; dlg.style.display = "flex";
   dlg.innerHTML = "<div style=\"width:min(92vw,560px);max-height:84vh;overflow:auto;background:#271f16;border:1px solid #4a3d2a;border-radius:14px;padding:16px\"><div style=\"font-size:19px;margin-bottom:10px\">اختر الفصل</div>" + list.map((t, i) => "<button data-c=\"" + i + "\" style=\"display:block;width:100%;text-align:right;margin:5px 0;padding:10px 12px;font:inherit;font-size:15px;background:" + (i === cur ? "#2f8f5a" : "#31271b") + ";color:#f3e8d0;border:1px solid #4a3d2a;border-radius:10px;cursor:pointer\">" + t + (i === cur ? " ◂ الحالي" : "") + "</button>").join("") + "<button data-c=\"x\" style=\"margin-top:8px;padding:8px 14px;font:inherit;background:none;color:#a79677;border:0;cursor:pointer\">إغلاق</button></div>";
@@ -727,6 +742,7 @@ function askConfirm(msg, yesTxt, yes) {
   dlg.innerHTML = "<div style=\"max-width:520px;background:#271f16;border:1px solid #4a3d2a;border-radius:14px;padding:20px\"><div style=\"font-size:19px;margin-bottom:14px\">" + msg + "</div><button data-y=\"1\" style=\"display:block;width:100%;margin:8px 0;padding:12px;font:inherit;font-size:16px;background:#2f8f5a;color:#fff;border:0;border-radius:10px;cursor:pointer\">" + yesTxt + "</button><button data-y=\"0\" style=\"display:block;width:100%;margin:8px 0;padding:12px;font:inherit;font-size:16px;background:#31271b;color:#f3e8d0;border:1px solid #4a3d2a;border-radius:10px;cursor:pointer\">ابقَ هنا</button></div>";
   dlg.onclick = e => { const b = e.target.closest("button"); if (!b) return; dlg.style.display = "none"; dlgOpen = false; if (b.dataset.y === "1") yes(); };
 }
+bPrev.onclick = e => { e.stopPropagation(); const ch = mission ? mission.ch : 0; if (!(ch > 0)) { say("هذه أول مرحلة"); return; } askConfirm("العودة إلى المرحلة السابقة؟", "نعم، السابقة", () => { try { localStorage.setItem("bd_cmd", JSON.stringify({ cmd: "goto", ch: ch - 1 })); } catch (x) { } location.href = "index.html"; }); };
 bExit.onclick = e => { e.stopPropagation(); askConfirm("العودة إلى القائمة الرئيسية؟ تقدّمك محفوظ.", "عودة إلى القائمة", () => { location.href = "index.html"; }); };
 bNext.onclick = e => { e.stopPropagation(); const ready = bNext.classList.contains("ready"); askConfirm(ready ? "اكتملت مهام الفصل. تنتقل إلى المرحلة التالية؟" : "لم تكتمل مهام الفصل بعد. تتخطّاها وتنتقل إلى المرحلة التالية؟", "نعم، المرحلة التالية", () => { try { localStorage.setItem("bd_cmd", JSON.stringify({ cmd: "next" })); } catch (x) { } location.href = "index.html"; }); };
 addEventListener("keydown", e => { if (e.code === "KeyE") interact(); if (e.code === "KeyF") fire(); });
@@ -801,6 +817,7 @@ function faunaTick(dt, t) {
     for (const a of fauna) { if (a.st === "down") continue; const c = a.g.position, cy = c.y + (a.kind === "gazelle" ? .9 : a.kind === "rabbit" ? .35 : 0), r = a.kind === "gazelle" ? 1.2 : a.kind === "rabbit" ? .75 : 1; if (hitSeg(ar, c.x, cy, c.z, r + .5)) { hit = true; hitMark(); animalHit(a, ar.dmg || 34); break; } }
     if (!hit && !ar.ally) for (const m of amb) { if (m.kind !== "guard" || (m.st !== "idle" && m.st !== "engage")) continue; const c = m.g.position; if (hitSeg(ar, c.x, c.y + 1.2, c.z, 1.7)) { hit = true; hitMark(); if (entHit(m.g, ar.dmg || 34, false) <= 0) { powerChange(4); m.st = "flee"; m.fl = 0; const L = Math.hypot(c.x - P.x, c.z - P.z) || 1; m.dx = (c.x - P.x) / L; m.dz = (c.z - P.z) / L; say("انسحب حارس"); } break; } }
     if (!hit && !ar.ally) { const fr = [...ents.followers, ...ents.vols.map(v => v.g), ...amb.filter(a => a.kind === "villager" && a.st !== "gone").map(a => a.g)]; for (const f of fr) { const c = f.position; if (hitSeg(ar, c.x, c.y + 1, c.z, 1.3)) { hit = true; hitMark("friend"); const left = entHit(f, 25, true); powerChange(-8); say("أصبتَ أحد المسلمين! قوتك تضعف"); f.userData.kneel = 3; if (left <= 0) friendDown(f); break; } } }
+    if (!hit && !ar.ally && crowdArrowHit(ar)) hit = true;
     if (hit) { scene.remove(ar.a); ents.arrows = ents.arrows.filter(x => x !== ar); }
   }
 }
@@ -923,18 +940,94 @@ function ridingTick(dt, t) {
 
 
 
+// ================= detailed faces: drawn on canvas, used for the 3D heads and for the IGI-style portraits =================
+const FACE_V = [
+  { tone: "#c99a6b", beard: 1, eye: "#2b1a10", age: 0, brow: 1.2 }, { tone: "#b98558", beard: 2, eye: "#1c120a", age: 1, brow: 1.6 }, { tone: "#d8b088", beard: 0, eye: "#3a2a1a", age: 0, brow: 1 },
+  { tone: "#a8744a", beard: 3, eye: "#2b1a10", age: 2, brow: 1.4 }, { tone: "#8d5e3a", beard: 1, eye: "#120a05", age: 0, brow: 1.8 }, { tone: "#c28d62", beard: 2, eye: "#2e3a2a", age: 1, brow: 1.3 },
+  { tone: "#d2a47a", beard: 1, eye: "#3a2412", age: 1, brow: 1.1 }, { tone: "#b07a50", beard: 0, eye: "#1c120a", age: 0, brow: 1.5 }, { tone: "#9a6a44", beard: 2, eye: "#2b1a10", age: 2, brow: 1.7 }, { tone: "#caa078", beard: 3, eye: "#3a2a1a", age: 2, brow: 1.2 }];
+FACE_V.forEach((f, i) => f.id = i + 1);
+const PLAYER_FACE = { id: 77, tone: "#c8975f", beard: 1, eye: "#241509", age: 0, brow: 1.4 };
+function shadeC(hex, k) { const n = parseInt(hex.slice(1), 16); const c = x => Math.max(0, Math.min(255, Math.round(x * k))); return "rgb(" + c(n >> 16) + "," + c((n >> 8) & 255) + "," + c(n & 255) + ")"; }
+function seedRnd(s) { let a = s * 9301 + 49297; return () => (a = (a * 9301 + 49297) % 233280) / 233280; }
+function drawFace(x, cx, cy, s, v, ears) {
+  const w = s * .8, R = seedRnd(v.id), dark = v.age === 2 || v.beard === 3 ? "#8a8680" : "#241810", hair = v.beard === 3 ? "#c9c5bc" : "#1f140c";
+  const facePath = () => { x.beginPath(); x.moveTo(cx, cy - s * .5); x.bezierCurveTo(cx + w * .62, cy - s * .5, cx + w * .56, cy + s * .05, cx + w * .34, cy + s * .34); x.bezierCurveTo(cx + w * .2, cy + s * .52, cx - w * .2, cy + s * .52, cx - w * .34, cy + s * .34); x.bezierCurveTo(cx - w * .56, cy + s * .05, cx - w * .62, cy - s * .5, cx, cy - s * .5); x.closePath(); };
+  if (ears) for (const sg of [-1, 1]) { x.fillStyle = shadeC(v.tone, .86); x.beginPath(); x.ellipse(cx + sg * w * .52, cy - s * .02, w * .07, s * .11, 0, 0, 7); x.fill(); x.fillStyle = shadeC(v.tone, .7); x.beginPath(); x.ellipse(cx + sg * w * .52, cy - s * .02, w * .035, s * .06, 0, 0, 7); x.fill(); }
+  facePath(); let g = x.createRadialGradient(cx - w * .08, cy - s * .12, s * .06, cx, cy, s * .62); g.addColorStop(0, shadeC(v.tone, 1.14)); g.addColorStop(.6, shadeC(v.tone, .98)); g.addColorStop(1, shadeC(v.tone, .7)); x.fillStyle = g; x.fill();
+  x.save(); facePath(); x.clip();
+  for (const sg of [-1, 1]) { g = x.createRadialGradient(cx + sg * w * .27, cy + s * .14, 1, cx + sg * w * .27, cy + s * .14, s * .17); g.addColorStop(0, "rgba(200,90,70,.26)"); g.addColorStop(1, "rgba(200,90,70,0)"); x.fillStyle = g; x.fillRect(cx - w, cy - s * .2, w * 2, s * .7); }
+  for (const sg of [-1, 1]) { g = x.createRadialGradient(cx + sg * w * .21, cy - s * .08, 1, cx + sg * w * .21, cy - s * .08, s * .13); g.addColorStop(0, "rgba(60,30,15,.3)"); g.addColorStop(1, "rgba(60,30,15,0)"); x.fillStyle = g; x.fillRect(cx - w, cy - s * .3, w * 2, s * .4); }
+  // beard (under the mouth line, drawn before the lips)
+  if (v.beard) { const full = v.beard >= 2, top = cy + s * (full ? .06 : .17); x.globalAlpha = v.beard === 1 ? .5 : .93; x.fillStyle = hair; x.beginPath(); x.moveTo(cx - w * .6, cy - s * .08); x.bezierCurveTo(cx - w * .5, top, cx - w * .3, cy + s * .24, cx, cy + s * .22); x.bezierCurveTo(cx + w * .3, cy + s * .24, cx + w * .5, top, cx + w * .6, cy - s * .08); x.lineTo(cx + w * .7, cy + s * .7); x.lineTo(cx - w * .7, cy + s * .7); x.closePath(); x.fill(); x.globalAlpha = 1;
+    x.strokeStyle = v.beard === 3 ? "#efece4" : "#3a281a"; x.lineWidth = Math.max(1, s * .006); x.globalAlpha = .5; for (let i = 0; i < 160; i++) { const px = cx + (R() - .5) * w * 1.1, py = cy + s * .1 + R() * s * .42; x.beginPath(); x.moveTo(px, py); x.lineTo(px + (R() - .5) * s * .03, py + s * .04); x.stroke(); } x.globalAlpha = 1; }
+  // mouth
+  const my = cy + s * .27, mw = w * .2; x.fillStyle = "#8c4a3b"; x.beginPath(); x.moveTo(cx - mw, my); x.quadraticCurveTo(cx - mw * .4, my - s * .035, cx, my - s * .012); x.quadraticCurveTo(cx + mw * .4, my - s * .035, cx + mw, my); x.quadraticCurveTo(cx, my + s * .012, cx - mw, my); x.fill();
+  x.fillStyle = "#a45d4b"; x.beginPath(); x.moveTo(cx - mw, my); x.quadraticCurveTo(cx, my + s * .05, cx + mw, my); x.quadraticCurveTo(cx, my + s * .01, cx - mw, my); x.fill(); x.strokeStyle = "#3a1810"; x.lineWidth = Math.max(1, s * .008); x.beginPath(); x.moveTo(cx - mw, my); x.quadraticCurveTo(cx, my + s * .014, cx + mw, my); x.stroke();
+  if (v.beard) { x.fillStyle = hair; x.globalAlpha = v.beard === 1 ? .7 : .95; x.beginPath(); x.moveTo(cx - mw * 1.5, my - s * .02); x.quadraticCurveTo(cx - mw * .5, my - s * .075, cx, my - s * .045); x.quadraticCurveTo(cx + mw * .5, my - s * .075, cx + mw * 1.5, my - s * .02); x.quadraticCurveTo(cx, my - s * .03, cx - mw * 1.5, my - s * .02); x.fill(); x.globalAlpha = 1; }
+  // nose
+  g = x.createLinearGradient(cx - w * .08, 0, cx + w * .08, 0); g.addColorStop(0, "rgba(70,35,18,.28)"); g.addColorStop(.5, "rgba(255,235,200,.12)"); g.addColorStop(1, "rgba(70,35,18,.2)"); x.fillStyle = g; x.beginPath(); x.moveTo(cx - w * .04, cy - s * .1); x.lineTo(cx + w * .04, cy - s * .1); x.lineTo(cx + w * .09, cy + s * .14); x.lineTo(cx - w * .09, cy + s * .14); x.fill();
+  x.fillStyle = "rgba(50,22,10,.55)"; for (const sg of [-1, 1]) { x.beginPath(); x.ellipse(cx + sg * w * .06, cy + s * .155, w * .035, s * .016, sg * .3, 0, 7); x.fill(); }
+  g = x.createRadialGradient(cx, cy + s * .12, 1, cx, cy + s * .12, s * .05); g.addColorStop(0, "rgba(255,235,205,.35)"); g.addColorStop(1, "rgba(255,235,205,0)"); x.fillStyle = g; x.fillRect(cx - s * .08, cy + s * .06, s * .16, s * .12);
+  x.strokeStyle = "rgba(60,28,12,.4)"; x.lineWidth = Math.max(1, s * .01); x.beginPath(); x.moveTo(cx - w * .1, cy + s * .165); x.quadraticCurveTo(cx, cy + s * .19, cx + w * .1, cy + s * .165); x.stroke();
+  // eyes
+  const ey = cy - s * .085, ew = w * .13, eh = s * .028;
+  for (const sg of [-1, 1]) { const ex = cx + sg * w * .21;
+    x.fillStyle = "#efe7da"; x.beginPath(); x.moveTo(ex - ew, ey + eh * .2); x.quadraticCurveTo(ex, ey - eh * 2.1, ex + ew, ey); x.quadraticCurveTo(ex, ey + eh * 1.6, ex - ew, ey + eh * .2); x.fill();
+    x.save(); x.beginPath(); x.moveTo(ex - ew, ey + eh * .2); x.quadraticCurveTo(ex, ey - eh * 2.1, ex + ew, ey); x.quadraticCurveTo(ex, ey + eh * 1.6, ex - ew, ey + eh * .2); x.clip();
+    g = x.createRadialGradient(ex, ey, 1, ex, ey, eh * 1.9); g.addColorStop(0, "#000"); g.addColorStop(.35, v.eye); g.addColorStop(1, shadeC(v.eye.length === 7 ? v.eye : "#2b1a10", 2.2)); x.fillStyle = g; x.beginPath(); x.arc(ex, ey, eh * 1.75, 0, 7); x.fill();
+    x.fillStyle = "#050302"; x.beginPath(); x.arc(ex, ey, eh * .8, 0, 7); x.fill(); x.fillStyle = "rgba(255,255,255,.9)"; x.beginPath(); x.arc(ex - eh * .5, ey - eh * .6, eh * .35, 0, 7); x.fill();
+    x.fillStyle = "rgba(40,20,10,.35)"; x.fillRect(ex - ew, ey - eh * 2.3, ew * 2, eh * 1.2); x.restore();
+    x.strokeStyle = "#1a0f08"; x.lineWidth = Math.max(1.2, s * .012); x.beginPath(); x.moveTo(ex - ew, ey + eh * .2); x.quadraticCurveTo(ex, ey - eh * 2.1, ex + ew, ey); x.stroke();
+    x.strokeStyle = "rgba(60,28,12,.35)"; x.lineWidth = Math.max(1, s * .007); x.beginPath(); x.moveTo(ex - ew * .8, ey + eh * 1.5); x.quadraticCurveTo(ex, ey + eh * 2.3, ex + ew * .8, ey + eh * 1.4); x.stroke();
+    // eyebrow: many hair strokes
+    x.strokeStyle = dark; x.lineCap = "round"; for (let i = 0; i < 26; i++) { const t = i / 25, bx = ex + (t - .5) * ew * 2.7 * sg * -1 * -1, by = ey - eh * (3.1 + Math.sin(t * 3.1) * 1.1) + (sg > 0 ? 0 : 0); x.lineWidth = Math.max(1, s * .012 * v.brow * (1 - Math.abs(t - .45) * .6)); x.globalAlpha = .75; x.beginPath(); x.moveTo(bx - sg * ew * .05, by + eh * .4); x.lineTo(bx + sg * ew * .05, by - eh * .3); x.stroke(); } x.globalAlpha = 1;
+    if (v.age >= 1) { x.strokeStyle = "rgba(60,30,15,.22)"; x.lineWidth = 1; for (let k = 0; k < 3; k++) { x.beginPath(); x.moveTo(ex + sg * ew * 1.05, ey - eh * .4 + k * eh * .8); x.lineTo(ex + sg * ew * 1.5, ey - eh * 1 + k * eh * 1.3); x.stroke(); } } }
+  if (v.age >= 1) { x.strokeStyle = "rgba(60,30,15,.16)"; x.lineWidth = Math.max(1, s * .005); for (let k = 0; k < 3; k++) { x.beginPath(); x.moveTo(cx - w * .28, cy - s * (.27 - k * .035)); x.quadraticCurveTo(cx, cy - s * (.285 - k * .035), cx + w * .28, cy - s * (.27 - k * .035)); x.stroke(); } for (const sg of [-1, 1]) { x.beginPath(); x.moveTo(cx + sg * w * .1, cy + s * .14); x.quadraticCurveTo(cx + sg * w * .2, cy + s * .22, cx + sg * w * .19, cy + s * .3); x.stroke(); } }
+  x.restore();
+}
+const _faceTex = {};
+function faceTexture(v) {
+  if (_faceTex[v.id]) return _faceTex[v.id]; const c = document.createElement("canvas"); c.width = 512; c.height = 256; const x = c.getContext("2d");
+  x.fillStyle = v.tone; x.fillRect(0, 0, 512, 256); x.fillStyle = v.beard === 3 ? "#bdb9b0" : "#1f140c"; x.fillRect(0, 0, 512, 60); x.fillRect(256, 60, 256, 70);
+  drawFace(x, 128, 142, 156, v, false);
+  for (const ex of [0, 256, 512]) { x.fillStyle = shadeC(v.tone, .84); x.beginPath(); x.ellipse(ex, 138, 10, 22, 0, 0, 7); x.fill(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return _faceTex[v.id] = t;
+}
+function mkPortrait(v, w = 300, h = 380) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"), cx = w / 2, s = h * .4, cy = h * .46;
+  let g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, "#5a4630"); g.addColorStop(1, "#1c140c"); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  g = x.createRadialGradient(cx, cy, 10, cx, cy, h * .7); g.addColorStop(0, "rgba(255,210,150,.35)"); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  // neck
+  g = x.createLinearGradient(cx - w * .075, 0, cx + w * .075, 0); g.addColorStop(0, shadeC(v.tone, .7)); g.addColorStop(.5, shadeC(v.tone, .95)); g.addColorStop(1, shadeC(v.tone, .68)); x.fillStyle = g; x.fillRect(cx - w * .075, cy + s * .25, w * .15, h * .3);
+  // robe + shoulders
+  g = x.createLinearGradient(0, h * .72, 0, h); g.addColorStop(0, "#efe5cf"); g.addColorStop(1, "#b9ab8e"); x.fillStyle = g; x.beginPath(); x.moveTo(-10, h + 5); x.quadraticCurveTo(cx - w * .4, h * .74, cx - w * .13, h * .72); x.lineTo(cx + w * .13, h * .72); x.quadraticCurveTo(cx + w * .4, h * .74, w + 10, h + 5); x.closePath(); x.fill();
+  x.strokeStyle = "rgba(90,70,40,.3)"; x.lineWidth = 2; for (let i = 0; i < 6; i++) { x.beginPath(); x.moveTo(cx + (i - 2.5) * w * .08, h * .78); x.quadraticCurveTo(cx + (i - 2.5) * w * .11, h * .9, cx + (i - 2.5) * w * .15, h); x.stroke(); }
+  x.fillStyle = "rgba(60,35,15,.55)"; x.beginPath(); x.moveTo(cx - w * .09, h * .72); x.lineTo(cx, h * .8); x.lineTo(cx + w * .09, h * .72); x.fill();
+  // headcloth behind face
+  x.fillStyle = "#f1ece0"; x.beginPath(); x.moveTo(cx - w * .36, cy - s * .35); x.quadraticCurveTo(cx, cy - s * .95, cx + w * .36, cy - s * .35); x.quadraticCurveTo(cx + w * .42, cy + s * .3, cx + w * .3, cy + s * .75); x.lineTo(cx - w * .3, cy + s * .75); x.quadraticCurveTo(cx - w * .42, cy + s * .3, cx - w * .36, cy - s * .35); x.fill();
+  drawFace(x, cx, cy, s, v, true);
+  // cloth over forehead + agal band
+  x.fillStyle = "#f4efe3"; x.beginPath(); x.moveTo(cx - w * .34, cy - s * .2); x.quadraticCurveTo(cx - w * .3, cy - s * .62, cx, cy - s * .64); x.quadraticCurveTo(cx + w * .3, cy - s * .62, cx + w * .34, cy - s * .2); x.quadraticCurveTo(cx + w * .2, cy - s * .33, cx, cy - s * .31); x.quadraticCurveTo(cx - w * .2, cy - s * .33, cx - w * .34, cy - s * .2); x.fill();
+  x.strokeStyle = "rgba(120,105,80,.35)"; x.lineWidth = 1.5; for (let i = -3; i <= 3; i++) { x.beginPath(); x.moveTo(cx + i * w * .07, cy - s * .62); x.quadraticCurveTo(cx + i * w * .09, cy - s * .45, cx + i * w * .1, cy - s * .32); x.stroke(); }
+  x.strokeStyle = "#1a1410"; x.lineWidth = s * .05; x.beginPath(); x.ellipse(cx, cy - s * .53, w * .33, s * .1, 0, Math.PI * 1.02, Math.PI * 1.98, true); x.stroke();
+  g = x.createRadialGradient(cx, cy, h * .3, cx, cy, h * .75); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "rgba(0,0,0,.55)"); x.fillStyle = g; x.fillRect(0, 0, w, h);
+  return c;
+}
 // ================= human mannequin (Quaternius UAL, CC0, faceless) — dressed in white (Muslims) or red/dark (enemies) =================
 const humans = [];
 function findBone(root, name) { let r = null; root.traverse(o => { if (!r && o.name.toLowerCase() === name) r = o; }); return r; }
+let faceN = 0;
 function mkMan(robe, turban, prop) {
-  const gl = MD.Man, root = skClone(gl.scene), muslim = robe === ROBE_W; root.updateMatrixWorld(true);
+  let faceInfo = null; const gl = MD.Man, root = skClone(gl.scene), muslim = robe === ROBE_W; root.updateMatrixWorld(true);
   const box = new THREE.Box3().setFromObject(root), sc = 1.84 / ((box.max.y - box.min.y) || 1.83); root.scale.setScalar(sc);
   root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; o.material = o.material.clone(); const c = new THREE.Color(muslim ? 0xefe3c8 : robe); if (o.material.name === "M_Joints") o.material.color.copy(c).multiplyScalar(muslim ? .82 : 1.5); else o.material.color.copy(c); o.material.roughness = .9; o.material.metalness = 0; } });
   const head = findBone(root, "head"), hand = findBone(root, "hand_r"), hl = findBone(root, "hand_l");
   const skin = new THREE.MeshStandardMaterial({ color: 0xc99a6b, roughness: .8 }), cloth = new THREE.MeshStandardMaterial({ color: turban, roughness: .9 }), leather = new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: .8 }), red = new THREE.MeshStandardMaterial({ color: 0x7a1d17, roughness: .9 }), wood = woodMat;
   if (head) {
     const hs = 1 / sc;
-    const sk = new THREE.Mesh(new THREE.SphereGeometry(.112 * hs, 14, 10), skin); sk.position.set(0, .1 * hs, .015 * hs); head.add(sk);
+    const fv = FACE_V[(faceN++) % FACE_V.length]; faceInfo = fv;
+    const sk = new THREE.Mesh(new THREE.SphereGeometry(.112 * hs, 24, 16), new THREE.MeshStandardMaterial({ map: faceTexture(fv), color: 0xcfc6bc, roughness: .8 })); sk.position.set(0, .1 * hs, .015 * hs); head.add(sk);
+    const nose = new THREE.Mesh(new THREE.ConeGeometry(.02 * hs, .05 * hs, 6), new THREE.MeshStandardMaterial({ color: new THREE.Color(fv.tone).multiplyScalar(.95), roughness: .8 })); nose.rotation.x = Math.PI / 2 + .25; nose.position.set(0, .095 * hs, .125 * hs); head.add(nose);
     if (muslim) { const t1 = new THREE.Mesh(new THREE.TorusGeometry(.118 * hs, .05 * hs, 8, 16), cloth); t1.rotation.x = Math.PI / 2; t1.position.set(0, .17 * hs, 0); head.add(t1); const t2 = new THREE.Mesh(new THREE.TorusGeometry(.1 * hs, .042 * hs, 8, 16), cloth); t2.rotation.x = Math.PI / 2; t2.position.set(0, .22 * hs, 0); head.add(t2); }
     else { const cap = new THREE.Mesh(new THREE.SphereGeometry(.125 * hs, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), leather); cap.position.set(0, .13 * hs, 0); head.add(cap); const band = new THREE.Mesh(new THREE.TorusGeometry(.125 * hs, .022 * hs, 6, 14), red); band.rotation.x = Math.PI / 2; band.position.set(0, .15 * hs, 0); head.add(band); }
   }
@@ -945,7 +1038,7 @@ function mkMan(robe, turban, prop) {
     if (prop === "staff") { const p = new THREE.Mesh(new THREE.CylinderGeometry(.02 * hs, .025 * hs, 1.7 * hs, 6), wood); p.position.set(0, .2 * hs, 0); hand.add(p); }
     if (prop === "jar" && hl) { const j = new THREE.Mesh(new THREE.SphereGeometry(.17 * hs, 10, 8), new THREE.MeshStandardMaterial({ color: 0xa85f36, roughness: .85 })); j.position.set(0, .12 * hs, 0); hl.add(j); }
   }
-  const wrap = new THREE.Group(); wrap.add(root); const skirt = new THREE.Mesh(new THREE.CylinderGeometry(.25, .42, 1.15, 14, 1, true), new THREE.MeshStandardMaterial({ color: muslim ? 0xefe3c8 : robe, roughness: .9, side: THREE.DoubleSide })); skirt.position.y = .62; skirt.castShadow = true; wrap.add(skirt); wrap.userData.body = new THREE.Object3D(); wrap.userData.cfg = { robe, turban, prop };
+  const wrap = new THREE.Group(); wrap.add(root); const skirt = new THREE.Mesh(new THREE.CylinderGeometry(.25, .42, 1.15, 14, 1, true), new THREE.MeshStandardMaterial({ color: muslim ? 0xefe3c8 : robe, roughness: .9, side: THREE.DoubleSide })); skirt.position.y = .62; skirt.castShadow = true; wrap.add(skirt); wrap.userData.body = new THREE.Object3D(); wrap.userData.cfg = { robe, turban, prop }; wrap.userData.face = faceInfo;
   const mixer = new THREE.AnimationMixer(root), acts = {}; for (const c of gl.animations) acts[c.name] = mixer.clipAction(c);
   const ent = { mixer, acts, cur: null, wrap, lx: 0, lz: 0, init: false }; animSet(ent, "Idle_Loop", 0); humans.push(ent); wrap.userData.ent = ent; return wrap;
 }
@@ -1018,6 +1111,12 @@ function friendDown(g, byPlayer = true) {
   setTimeout(() => { if (!m && g.parent) g.parent.remove(g); }, 1600);
   if (byPlayer) { powerChange(-20); say("سقط أحد المسلمين بسببك! الصديق أمانة"); } else say("سقط أحد جيشك");
 }
+function crowdHurt(c, dmg) {
+  c.hp = (c.hp == null ? 100 : c.hp) - dmg; const pg = new THREE.Group(); pg.userData.top = 2.4; pg.userData.hpMax = 100; pg.userData.hp = c.hp + dmg; pg.position.set(c.x, getH(c.x, c.z), c.z); scene.add(pg); entHit(pg, dmg, true); setTimeout(() => scene.remove(pg), 3500);
+  c.fx = c.x; c.fz = c.z; c.hurt = 3.4; hitMark("friend"); powerChange(c.hp <= 0 ? -12 : -4); say(c.hp <= 0 ? "سقط مدني بسببك! المدنيون أمانة" : "لا تؤذِ المدنيين! قوتك تضعف");
+}
+function crowdList() { const L = []; if (typeof crowd !== "undefined" && crowd.visible) for (const c of crowdData) L.push(c); if (typeof crowd2 !== "undefined" && crowd2.visible) for (const c of crowd2Data) L.push(c); return L; }
+function crowdArrowHit(ar) { for (const c of crowdList()) { if (!(c.hurt > 0) && c.x != null && hitSeg(ar, c.x, getH(c.x, c.z) + 1.1, c.z, 1.1)) { crowdHurt(c, 34); return true; } } return false; }
 function animalHit(a, dmg) { const left = entHit(a.g, dmg, false); if (left <= 0) { a.st = "down"; a.dead = 0; const tk = findHunt(a.kind); if (tk) { addProg(tk.id); say("✓ صيد: " + ANAME[a.kind]); } else say("أصبتَ " + ANAME[a.kind]); } else if (a.st === "idle") { a.st = "flee"; a.fl = 3; } }
 let hp = 100, lastHurt = 0;
 const hpEl = document.createElement("div"); hpEl.style.cssText = "position:fixed;left:50%;bottom:44px;transform:translateX(-50%);width:200px;z-index:11;pointer-events:none;font:600 12px sans-serif;color:#f3e8d0;text-align:center;text-shadow:0 1px 3px #000"; hpEl.innerHTML = "الحياة<div style=\"height:8px;background:#0008;border-radius:9px;overflow:hidden;margin-top:2px\"><i id=\"hpFill\" style=\"display:block;height:100%;width:100%;background:#d1634f;transition:width .3s\"></i></div>"; document.body.appendChild(hpEl);
@@ -1027,7 +1126,7 @@ function defeat(msg) { power = 40; try { localStorage.setItem("bd_power", "40");
 // ================= tools: hand / axe / hammer / bow / sword =================
 const TOOLS = [{ id: "hand", n: "اليد", e: "✋" }, { id: "axe", n: "الفأس", e: "🪓" }, { id: "hammer", n: "المطرقة", e: "🔨" }, { id: "bow", n: "القوس", e: "🏹" }, { id: "sword", n: "السيف", e: "⚔️" }];
 let tool = "hand";
-const toolBar = document.createElement("div"); toolBar.id = "toolBar"; toolBar.style.cssText = "position:fixed;left:50%;bottom:70px;transform:translateX(-50%);z-index:14;gap:6px";
+const toolBar = document.createElement("div"); toolBar.id = "toolBar"; toolBar.style.cssText = "position:fixed;right:8px;top:56%;transform:translateY(-50%);z-index:14;gap:6px;flex-direction:column";
 toolBar.innerHTML = TOOLS.map((t, i) => "<button data-tool=\"" + t.id + "\"><span style=\"font-size:22px\">" + t.e + "</span><small>" + t.n + " <i>" + (i + 1) + "</i></small></button>").join(""); document.body.appendChild(toolBar);
 const held = new THREE.Group(); cam.add(held); held.position.set(.42, -.36, -.75);
 { const wood = new THREE.MeshStandardMaterial({ color: 0x6b4a2a, roughness: .8 }), steel = new THREE.MeshStandardMaterial({ color: 0xb8b8b8, metalness: .85, roughness: .35 }), parts = {};
@@ -1037,12 +1136,17 @@ const held = new THREE.Group(); cam.add(held); held.position.set(.42, -.36, -.75
   mk("sword", g => { const b = new THREE.Mesh(new THREE.BoxGeometry(.045, .8, .012), steel); b.position.y = .4; g.add(b); const gd = new THREE.Mesh(new THREE.BoxGeometry(.22, .03, .03), wood); g.add(gd); const gr = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, .16, 6), wood); gr.position.y = -.09; g.add(gr); g.rotation.z = -.35; });
   mk("bow", g => { const b = new THREE.Mesh(new THREE.TorusGeometry(.38, .014, 6, 16, Math.PI), wood); b.rotation.z = Math.PI / 2; b.position.x = -.05; g.add(b); const s = new THREE.Mesh(new THREE.CylinderGeometry(.004, .004, .76, 4), steel); s.position.x = -.05; g.add(s); });
   held.userData.parts = parts; }
-function selectTool(id, quiet) { if (!TOOLS.some(t => t.id === id)) return; tool = id; for (const k in held.userData.parts) held.userData.parts[k].visible = k === id; toolBar.querySelectorAll("button").forEach(b => b.classList.toggle("sel", b.dataset.tool === id)); if (!quiet) say(TOOLS.find(t => t.id === id).e + " " + TOOLS.find(t => t.id === id).n); }
+function selectTool(id, quiet) { if (!TOOLS.some(t => t.id === id)) return; tool = id; for (const k in held.userData.parts) held.userData.parts[k].visible = k === id; toolBar.querySelectorAll("button").forEach(b => b.classList.toggle("sel", b.dataset.tool === id)); updAct(); if (!quiet) say(TOOLS.find(t => t.id === id).e + " " + TOOLS.find(t => t.id === id).n); }
 function cycleTool(d) { const i = TOOLS.findIndex(t => t.id === tool); selectTool(TOOLS[(i + d + TOOLS.length) % TOOLS.length].id); }
 toolBar.addEventListener("click", e => { const b = e.target.closest("button"); if (b) { e.stopPropagation(); selectTool(b.dataset.tool); } });
 toolBar.addEventListener("touchstart", e => e.stopPropagation(), { passive: true });
 addEventListener("keydown", e => { const k = { Digit1: "hand", Digit2: "axe", Digit3: "hammer", Digit4: "bow", Digit5: "sword" }[e.code]; if (k && started) selectTool(k); });
-selectTool("hand", true);
+const ACT = { hand: ["✋", "تفاعل"], axe: ["🪓", "اقطع"], hammer: ["🔨", "اضرب"], bow: ["🏹", "ارمِ"], sword: ["⚔️", "اضرب"] };
+let setBf = () => { };
+const actEl = document.createElement("div"); actEl.style.cssText = "position:fixed;left:50%;bottom:92px;transform:translateX(-50%);z-index:13;pointer-events:none;background:#000a;color:#ffd98a;border-radius:99px;padding:3px 16px;font:700 16px 'Segoe UI',Tahoma,sans-serif"; document.body.appendChild(actEl);
+function updAct() { const a = ACT[tool]; actEl.textContent = a[0] + " " + a[1] + (document.body.classList.contains("mobile") ? "" : "  (انقر / E)"); actEl.style.display = started && !fath.active ? "" : "none"; setBf(a); }
+setInterval(updAct, 400);
+selectTool("hand", true); updAct();
 function toolNeed(id) { const t = TOOLS.find(x => x.id === id); say("اختر " + t.n + " " + t.e + " من شريط الأدوات"); const b = toolBar.querySelector("[data-tool=\"" + id + "\"]"); if (b) { b.classList.add("need"); setTimeout(() => b.classList.remove("need"), 2500); } }
 function meleeSwing() {
   if (!started || dlgOpen || fath.active || fireCd > 0) return; fireCd = .55; held.userData.swing = 1;
@@ -1052,6 +1156,7 @@ function meleeSwing() {
   for (const a of fauna) if (a.st !== "down" && a.kind !== "bird" && inArc(a.g.position, 2.6)) { hitMark(); animalHit(a, 50); }
   const fr = [...ents.followers, ...ents.vols.map(v => v.g), ...amb.filter(a => a.kind === "villager" && a.st !== "gone").map(a => a.g)];
   for (const g of fr) if (inArc(g.position, 2.4)) { hitMark("friend"); powerChange(-10); say("ضربتَ أحد المسلمين! قوتك تضعف"); if (entHit(g, 30, true) <= 0) friendDown(g); }
+  for (const c of crowdList()) if (!(c.hurt > 0) && c.x != null && inArc({ x: c.x, z: c.z }, 2.4)) crowdHurt(c, 40);
 }
 // ================= palm trees can be chopped (axe) =================
 const palmDown = new Map(), palmHits = new Map(), felled = [];
@@ -1085,12 +1190,51 @@ function guideTarget(t) {
   if (t.w === "ride") return riding ? null : nearestOf(mounts, o => o.g.position.x, o => o.g.position.z);
   return null;
 }
+// --- contextual tips (shown once each) + help panel ---
+let tipsSeen = {}; try { tipsSeen = JSON.parse(localStorage.getItem("bd_tips") || "{}"); } catch (e) { }
+const tipEl = document.createElement("div"); tipEl.style.cssText = "position:fixed;left:50%;top:26%;transform:translateX(-50%);z-index:16;max-width:min(88vw,520px);text-align:center;background:#1d160ef0;color:#f3e8d0;border:1px solid #e6b655;border-radius:12px;padding:10px 18px;font:600 16px/1.6 'Segoe UI',Tahoma,sans-serif;opacity:0;transition:opacity .4s;pointer-events:none"; document.body.appendChild(tipEl);
+let tipUntil = 0;
+function tip(id, txt, ms = 7000) { if (tipsSeen[id] || performance.now() < tipUntil) return; tipsSeen[id] = 1; try { localStorage.setItem("bd_tips", JSON.stringify(tipsSeen)); } catch (e) { } tipEl.textContent = "💡 " + txt; tipEl.style.opacity = 1; tipUntil = performance.now() + ms + 800; setTimeout(() => { tipEl.style.opacity = 0; }, ms); }
+let _tt = 0;
+function tipTick(dt) {
+  _tt -= dt; if (_tt > 0) return; _tt = .7; if (!started || fath.active || dlgOpen) return;
+  tip("start", isMobile ? "العصا اليسرى للمشي، واسحب بإصبعك الأيمن للنظر (يميناً/يساراً وأعلى/أسفل). اتبع المؤشر الأصفر نحو الهدف 🎯" : "WASD للمشي، الفأرة للنظر (أعلى/أسفل أيضاً)، واتبع المؤشر الأصفر نحو الهدف 🎯");
+  const n = typeof nearest !== "undefined" ? nearest : null;
+  if (n) { if (n.type === "palm" && tool !== "axe") tip("palm", "للنخلة: اختر الفأس 🪓 من شريط الأدوات الجانبي ثم اضغط «اقطع» ثلاث مرات"); if (n.type === "vol" && tool !== "hand") tip("vol", "لإقناع شخص: اختر اليد ✋ ثم اضغط «تفاعل» وتحدّث معه"); if (n.type === "slot" && tool !== "hammer") tip("slot", "للبناء: اختر المطرقة 🔨 ثم اضغط «اضرب» عند العمود الذهبي"); if (n.type === "horse") tip("horse", "اضغط «تفاعل» لتركب الدابة، وللنزول اضغطه مرة أخرى"); }
+  if (ents.enemies.some(e => e.st !== "flee" && Math.hypot(e.g.position.x - P.x, e.g.position.z - P.z) < 50) && tool !== "bow" && tool !== "sword") tip("enemy", "عدوّ قريب! اختر القوس 🏹 وارمِه، أو السيف ⚔️ إن اقترب");
+  if (hp < 35) tip("lowhp", "حياتك قليلة! ابتعد عن الأعداء وانتظر لتتجدد");
+  if (power < 25) tip("lowpwr", "قوتك ضعيفة بسبب الأخطاء. لا تُصب المدنيين ولا الإخوة، وأنجز المهام لتتعافى");
+}
+{ const hb = document.createElement("button"); hb.id = "helpBtn"; hb.textContent = "؟ مساعدة"; hb.style.cssText = "position:fixed;top:44px;right:150px;z-index:13;background:#000a;color:#f3e8d0;border:1px solid #fff5;border-radius:10px;padding:4px 12px;font:600 14px 'Segoe UI',Tahoma,sans-serif;cursor:pointer;display:none"; document.body.appendChild(hb);
+  setInterval(() => { hb.style.display = started && !fath.active ? "" : "none"; }, 400);
+  hb.onclick = e => { e.stopPropagation(); dlgOpen = true; dlg.style.display = "flex"; dlg.style.background = "#000d";
+    dlg.innerHTML = "<div style=\"max-width:560px;background:#271f16;border:1px solid #4a3d2a;border-radius:14px;padding:18px;text-align:right;line-height:1.9;font-size:16px\"><b style=\"color:#ffd24a\">كيف تلعب</b><br>🎯 المؤشر الأصفر ولافتة الهدف يدلّانك على المهمة التالية.<br>🛠 الأدوات (على الجانب): ✋ اليد للكلام والركوب · 🪓 الفأس لقطع النخل · 🔨 المطرقة للبناء · 🏹 القوس للرمي · ⚔️ السيف للدفاع القريب.<br>🔘 زر الفعل يتغيّر مع الأداة: «اقطع / اضرب / ارمِ / تفاعل».<br>🤝 لإقناع شخص: اليد ثم تفاعل، فتظهر صورتان وشريط إقناع؛ إن اقتنع رافقك إلى المعسكر.<br>⚠️ لا تؤذِ المدنيين ولا إخوتك: تضعف قوتك وتسقط حياتهم.<br>📋 زر «إخفاء المهام» يفرغ الشاشة، و«☰ الفصول» و«⏮ السابقة» و«⏭ التالية» للتنقل بين المراحل.<div style=\"text-align:center;margin-top:10px\"><button data-h=\"r\" style=\"padding:8px 14px;font:inherit;background:#31271b;color:#f3e8d0;border:1px solid #4a3d2a;border-radius:8px;cursor:pointer\">إعادة الإرشادات</button> <button data-h=\"x\" style=\"padding:8px 22px;font:inherit;background:#e6b655;color:#251a08;border:0;border-radius:8px;cursor:pointer\">فهمت</button></div></div>";
+    dlg.onclick = ev => { const b = ev.target.closest("button"); if (!b) return; if (b.dataset.h === "r") { tipsSeen = {}; try { localStorage.removeItem("bd_tips"); } catch (x) { } say("ستظهر الإرشادات من جديد"); } dlg.style.display = "none"; dlgOpen = false; dlg.innerHTML = ""; }; }; }
+// --- mission panel show/hide + on-screen direction marker ---
+let objHidden = localStorage.getItem("bd_objhide") === "1";
+const objBtn = document.createElement("button"); objBtn.id = "objBtn"; objBtn.style.cssText = "position:fixed;top:44px;right:12px;z-index:13;background:#000a;color:#f3e8d0;border:1px solid #fff5;border-radius:10px;padding:4px 12px;font:600 14px 'Segoe UI',Tahoma,sans-serif;cursor:pointer"; document.body.appendChild(objBtn);
+function applyObj() { objBtn.textContent = objHidden ? "📋 إظهار المهام" : "📋 إخفاء المهام"; objEl.style.display = objHidden ? "none" : ""; objEl.dataset.hide = objHidden ? "1" : ""; }
+objBtn.onclick = e => { e.stopPropagation(); objHidden = !objHidden; localStorage.setItem("bd_objhide", objHidden ? "1" : "0"); applyObj(); }; objBtn.ontouchstart = e => e.stopPropagation(); applyObj();
+setInterval(() => { if (objHidden && objEl.style.display !== "none") objEl.style.display = "none"; objBtn.style.display = started && !fath.active ? "" : "none"; }, 250);
+const gMark = document.createElement("div"); gMark.id = "goalMark"; gMark.style.cssText = "position:fixed;left:0;top:0;z-index:8;pointer-events:none;display:none;text-align:center;color:#ffd24a;font:700 15px 'Segoe UI',Tahoma,sans-serif;text-shadow:0 2px 6px #000;will-change:transform"; gMark.innerHTML = "<div id=gmA style='font-size:34px;line-height:1;filter:drop-shadow(0 2px 4px #000)'>▼</div><div id=gmD style='background:#000a;border-radius:8px;padding:0 8px'></div>"; document.body.appendChild(gMark);
+const gmA = gMark.querySelector("#gmA"), gmD = gMark.querySelector("#gmD"), _v = new THREE.Vector3(); let curGoal = null;
+function markTick() {
+  const g = curGoal; if (!g || !started || fath.active) { gMark.style.display = "none"; return; }
+  _v.set(g.x, getH(g.x, g.z) + 3, g.z).project(cam); const W = innerWidth, H = innerHeight, behind = _v.z > 1;
+  let x = (_v.x * .5 + .5) * W, y = (-_v.y * .5 + .5) * H, ang = 0; const m = 46, top = 120, bot = H - 110;
+  if (behind) { x = W - x; y = bot; }
+  const on = !behind && x > m && x < W - m && y > top && y < bot;
+  if (!on) { const cx = W / 2, cy = (top + bot) / 2; let dx = x - cx, dy = y - cy; if (behind) { dx = -dx || 1; } const k = Math.min((W / 2 - m) / (Math.abs(dx) || 1e-3), ((bot - top) / 2) / (Math.abs(dy) || 1e-3)); x = cx + dx * k; y = cy + dy * k; ang = Math.atan2(dy, dx) * 180 / Math.PI - 90; }
+  gmA.style.transform = on ? "none" : "rotate(" + (ang + 180).toFixed(0) + "deg)"; gmA.textContent = on ? "▼" : "▲";
+  gmD.textContent = Math.round(g.d) + " م"; gMark.style.display = "block"; gMark.style.transform = "translate(" + (x - 30).toFixed(0) + "px," + (y - 30).toFixed(0) + "px)";
+}
 let _gt = 0;
 function goalTick(dt, t) {
-  _gt -= dt; if (_gt > 0) return; _gt = .15; if (!started || fath.active) { goalEl.style.display = "none"; return; } const tk = firstPending();
-  if (!mission || !mission.tasks.length) { goalEl.style.display = "none"; return; }
-  if (!tk) { goalEl.style.display = "block"; goalEl.innerHTML = "✅ أكملتَ مهام الميدان<br><small>اضغط «⏭ المرحلة التالية» أو عد إلى اللعبة</small>"; return; }
-  const g = guideTarget(tk); goalEl.style.display = "block";
+  markTick(); tipTick(dt);
+  _gt -= dt; if (_gt > 0) return; _gt = .15; if (!started || fath.active) { goalEl.style.display = "none"; curGoal = null; return; } const tk = firstPending();
+  if (!mission || !mission.tasks.length) { goalEl.style.display = "none"; curGoal = null; return; }
+  if (!tk) { curGoal = null; goalEl.style.display = "block"; goalEl.innerHTML = "✅ أكملتَ مهام الميدان<br><small>اضغط «⏭ المرحلة التالية» أو عد إلى اللعبة</small>"; return; }
+  const g = guideTarget(tk); curGoal = g; goalEl.style.display = "block";
   let arrow = ""; if (g) { const dx = g.x - P.x, dz = g.z - P.z, f = [-Math.sin(P.yaw), -Math.cos(P.yaw)], r = [Math.cos(P.yaw), -Math.sin(P.yaw)], ang = Math.atan2(dx * r[0] + dz * r[1], dx * f[0] + dz * f[1]) * 180 / Math.PI; arrow = "<span style=\"display:inline-block;transform:rotate(" + ang.toFixed(0) + "deg);color:#ffd24a;font-size:22px\">▲</span> <b>" + Math.round(g.d) + " م</b>"; }
   const need = TOOL_FOR[tk.w]; goalEl.innerHTML = "🎯 " + (GICON[tk.w] || "") + " " + tk.t + "<br>" + arrow + (need && tool !== need ? " &nbsp; <small style=\"color:#9ee6b0\">الأداة: " + TOOLS.find(x => x.id === need).e + " " + TOOLS.find(x => x.id === need).n + "</small>" : "");
   toolBar.querySelectorAll("button").forEach(b => b.classList.toggle("need", !!need && tool !== need && b.dataset.tool === need));
@@ -1105,7 +1249,8 @@ if (isMobile) {
   const base = mk("left:5vw;bottom:7vh;width:26vmin;height:26vmin;border-radius:50%;background:#0004;border:2px solid #fff5"), knob = mk("left:calc(5vw + 8vmin);bottom:calc(7vh + 8vmin);width:10vmin;height:10vmin;border-radius:50%;background:#e6b655cc");
   const bj = mk("right:6vw;bottom:22vh;width:15vmin;height:15vmin;border-radius:50%;background:#0006;border:2px solid #fff6;color:#fff;font:600 3.4vmin sans-serif;display:flex;align-items:center;justify-content:center", "قفز");
   const br = mk("right:6vw;bottom:5vh;width:15vmin;height:15vmin;border-radius:50%;background:#0006;border:2px solid #fff6;color:#fff;font:600 3.4vmin sans-serif;display:flex;align-items:center;justify-content:center", "ركض");
-  const bi = mk("right:24vw;bottom:22vh;width:15vmin;height:15vmin;border-radius:50%;background:#2f8f5acc;border:2px solid #fff6;color:#fff;font:600 3.2vmin sans-serif;display:flex;align-items:center;justify-content:center", "تفاعل"), bf = mk("right:24vw;bottom:5vh;width:15vmin;height:15vmin;border-radius:50%;background:#9c2b22cc;border:2px solid #fff6;color:#fff;font:600 3.4vmin sans-serif;display:flex;align-items:center;justify-content:center", "رمي");
+  const bi = mk("right:24vw;bottom:22vh;width:15vmin;height:15vmin;border-radius:50%;background:#2f8f5acc;border:2px solid #fff6;color:#fff;font:600 3.2vmin sans-serif;display:flex;align-items:center;justify-content:center", "✋ تفاعل"), bf = mk("right:24vw;bottom:5vh;width:15vmin;height:15vmin;border-radius:50%;background:#9c2b22cc;border:2px solid #fff6;color:#fff;font:600 3.4vmin sans-serif;display:flex;align-items:center;justify-content:center", "رمي");
+  setBf = a => { bf.textContent = a[0] + " " + a[1]; }; setBf(ACT[tool]);
   bi.ontouchstart = e => { e.stopPropagation(); interact(); }; bf.ontouchstart = e => { e.stopPropagation(); fire(); };
   bj.ontouchstart = e => { e.stopPropagation(); TC.jump = true; }; bj.ontouchend = () => TC.jump = false;
   br.ontouchstart = e => { e.stopPropagation(); TC.run = !TC.run; br.style.background = TC.run ? "#e6b655aa" : "#0006"; };
@@ -1118,7 +1263,7 @@ if (isMobile) {
   pad.onpointerdown = e => { if (!started) return; try { pad.setPointerCapture(e.pointerId); } catch (x) { } if (e.clientX < innerWidth * .4 && TC.jid === null) { TC.jid = e.pointerId; TC.jox = e.clientX; TC.joy = e.clientY; } else if (e.clientX >= innerWidth * .4 && TC.lid === null) { TC.lid = e.pointerId; TC.lx = e.clientX; TC.ly = e.clientY; } };
   pad.onpointermove = e => {
     if (e.pointerId === TC.jid) { let dx = e.clientX - TC.jox, dy = e.clientY - TC.joy; const l = Math.hypot(dx, dy) || 1, k = Math.min(1, l / RJ); dx = dx / l * k; dy = dy / l * k; TC.jx = dx; TC.jy = dy; knob.style.transform = "translate(" + dx * 45 + "px," + dy * 45 + "px)"; }
-    else if (e.pointerId === TC.lid) { P.yaw -= (e.clientX - TC.lx) * .007; P.pitch = clamp(P.pitch - (e.clientY - TC.ly) * .006, -1.4, 1.4); TC.lx = e.clientX; TC.ly = e.clientY; }
+    else if (e.pointerId === TC.lid) { P.yaw -= (e.clientX - TC.lx) * .007; P.pitch = clamp(P.pitch - (e.clientY - TC.ly) * .011, -1.45, 1.45); TC.lx = e.clientX; TC.ly = e.clientY; }
   };
   pad.onpointerup = pad.onpointercancel = e => { if (e.pointerId === TC.jid) { TC.jid = null; TC.jx = TC.jy = 0; knob.style.transform = ""; } if (e.pointerId === TC.lid) TC.lid = null; };
   document.body.classList.add("mobile");
@@ -1149,7 +1294,7 @@ function frame(now) {
   const gp = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(g => g);
   let mf = 0, ms = 0, run = false, jump = false;
   if (started) {
-    if (keys.KeyW || keys.ArrowUp) mf += 1; if (keys.KeyS || keys.ArrowDown) mf -= 1; if (keys.KeyD) P.yaw -= 2.1 * dt; if (keys.KeyA) P.yaw += 2.1 * dt; run = !!(keys.ShiftLeft || keys.ShiftRight) || TC.run; if (TC.tl) P.yaw += 1.9 * dt; if (TC.tr) P.yaw -= 1.9 * dt; jump = !!keys.Space || TC.jump; mf -= TC.jy; P.yaw -= TC.jx * 2.3 * dt;
+    if (keys.KeyW || keys.ArrowUp) mf += 1; if (keys.KeyS || keys.ArrowDown) mf -= 1; if (keys.KeyD) P.yaw -= 2.1 * dt; if (keys.KeyA) P.yaw += 2.1 * dt; run = !!(keys.ShiftLeft || keys.ShiftRight) || TC.run; if (keys.PageUp) P.pitch = clamp(P.pitch + 1.3 * dt, -1.45, 1.45); if (keys.PageDown) P.pitch = clamp(P.pitch - 1.3 * dt, -1.45, 1.45); if (TC.tl) P.yaw += 1.9 * dt; if (TC.tr) P.yaw -= 1.9 * dt; jump = !!keys.Space || TC.jump; mf -= TC.jy; P.yaw -= TC.jx * 2.3 * dt;
     if (gp) { const dz = v => Math.abs(v) > .15 ? v : 0; mf -= dz(gp.axes[1] || 0); P.yaw -= dz(gp.axes[0] || 0) * 2.3 * dt; P.yaw -= dz(gp.axes[2] || 0) * 2.4 * dt; P.pitch = clamp(P.pitch - dz(gp.axes[3] || 0) * 1.8 * dt, -1.4, 1.4); if (gp.buttons[0]?.pressed) jump = true; if (gp.buttons[2]?.pressed && !window.__gx) { window.__gx = 1; interact(); } if (!gp.buttons[2]?.pressed) window.__gx = 0; if (gp.buttons[5]?.pressed && !window.__g5) { window.__g5 = 1; cycleTool(1); } if (!gp.buttons[5]?.pressed) window.__g5 = 0; if (gp.buttons[4]?.pressed && !window.__g4) { window.__g4 = 1; cycleTool(-1); } if (!gp.buttons[4]?.pressed) window.__g4 = 0; if (gp.buttons[7]?.pressed) fire(); if (gp.buttons[10]?.pressed || gp.buttons[1]?.pressed) run = true; }
     if (dlgOpen) { mf = 0; ms = 0; jump = false; }
     const len = Math.hypot(mf, ms) || 1; mf /= Math.max(1, len); ms /= Math.max(1, len);
